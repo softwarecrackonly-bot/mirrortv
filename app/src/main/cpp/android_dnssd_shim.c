@@ -32,6 +32,7 @@ typedef struct {
     txt_record_t airplay_record;
 
     char codec_cn[16]; /* dynamic "cn" value, e.g. "0,1,2,3" */
+    char model[32];    /* advertised model: AppleTV3,2 or AudioAccessory5,1 */
 
     char raop_servname[MAX_SERVNAME];
 } dnssd_private_t;
@@ -63,6 +64,7 @@ void *dnssd_private_init(dnssd_t *dnssd, int *error) {
         return NULL;
     }
     strncpy(priv->codec_cn, RAOP_CN, sizeof(priv->codec_cn) - 1);
+    strncpy(priv->model, GLOBAL_MODEL, sizeof(priv->model) - 1);
     return priv;
 }
 
@@ -91,7 +93,7 @@ dnssd_register_raop(dnssd_t *dnssd, unsigned short port)
     _txt_set(rec, "et", RAOP_ET);
     _txt_set(rec, "vv", RAOP_VV);
     _txt_set(rec, "ft", features);
-    _txt_set(rec, "am", GLOBAL_MODEL);
+    _txt_set(rec, "am", priv->model);
     _txt_set(rec, "md", RAOP_MD);
     _txt_set(rec, "rhd", RAOP_RHD);
 
@@ -162,7 +164,7 @@ dnssd_register_airplay(dnssd_t *dnssd, unsigned short port)
         break;
     }
     _txt_set(rec, "flags", "0x4");
-    _txt_set(rec, "model", GLOBAL_MODEL);
+    _txt_set(rec, "model", priv->model);
     if (dnssd->pk) {
         _txt_set(rec, "pk", dnssd->pk);
     }
@@ -233,4 +235,14 @@ void android_dnssd_set_codecs(dnssd_t *dnssd, int alac, int aac) {
 
 const char *android_dnssd_get_raop_servname(dnssd_t *dnssd) {
     return _priv(dnssd)->raop_servname;
+}
+
+void android_dnssd_set_device_mode(dnssd_t *dnssd, int speaker) {
+    dnssd_private_t *priv = _priv(dnssd);
+    snprintf(priv->model, sizeof(priv->model), "%s",
+             speaker ? "AudioAccessory5,1" : GLOBAL_MODEL);
+}
+
+const char *android_dnssd_get_model(dnssd_t *dnssd) {
+    return _priv(dnssd)->model;
 }

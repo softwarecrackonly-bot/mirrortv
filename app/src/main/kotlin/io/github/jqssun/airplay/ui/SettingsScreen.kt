@@ -45,6 +45,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsScreen(viewModel: MainViewModel) {
     val serverName by viewModel.serverName.collectAsState()
+    val deviceType by viewModel.deviceType.collectAsState()
     val h265Enabled by viewModel.h265Enabled.collectAsState()
     val enforceSdr by viewModel.enforceSdr.collectAsState()
     val alacEnabled by viewModel.alacEnabled.collectAsState()
@@ -285,6 +286,17 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     label = stringResource(R.string.setting_server_name),
                     value = serverName,
                     onCommit = { viewModel.setServerName(it) }
+                )
+
+                SettingChips(
+                    title = stringResource(R.string.setting_device_mode),
+                    description = stringResource(R.string.setting_device_mode_desc),
+                    value = deviceType,
+                    options = listOf(
+                        Prefs.DEVICE_TV to stringResource(R.string.device_mode_tv),
+                        Prefs.DEVICE_SPEAKER to stringResource(R.string.device_mode_speaker)
+                    ),
+                    onValueChange = { viewModel.setDeviceType(it) }
                 )
 
                 SettingTextField(

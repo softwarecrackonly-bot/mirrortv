@@ -115,10 +115,11 @@ public:
         const int64_t thresh = sum * mPercentilePct / 100;
         int64_t cum = 0; int b = 0;
         for (; b < NBUCKETS - 1; b++) { cum += mHist[b]; if (cum >= thresh) break; }
-        // bin is lower bound on delay: take top edge + margin. margin must keep output
+        // bin is lower bound on delay: take top edge + headroom + margin. headroom
+        // covers jitter spikes past the chosen percentile; margin must keep output
         // fed for one data callback and tide us over until next packet
         const int64_t marginNs = std::max(durNs, mOutputBufferNs.load(std::memory_order_relaxed));
-        const int64_t targetNs = (int64_t)(b + 1) * BUCKET_NS + marginNs;
+        const int64_t targetNs = (int64_t)(b + 1) * BUCKET_NS * HEADROOM_PCT / 100 + marginNs;
         size_t samples = (size_t)(targetNs * mSampleRate / NS_PER_SEC) * mChannels;
         if (samples < mFloor) samples = mFloor;
         if (samples > mCeil) samples = mCeil;
@@ -144,12 +145,13 @@ private:
         return (size_t)sampleRate * ms / 1000 * channels;
     }
 
-    static constexpr int MIN_CUSHION_MS = 0;             // algorithm already enforces effective floor
+    static constexpr int MIN_CUSHION_MS = 100;           // minimum headroom even on a calm link
     static constexpr int MAX_CUSHION_MS = 1000;
     static constexpr int BUCKET_MS = 5;                  // histogram granularity
     static constexpr int NBUCKETS = MAX_CUSHION_MS / BUCKET_MS;
     static constexpr int64_t BUCKET_NS = (int64_t)BUCKET_MS * 1000000LL;
-    static constexpr int FORGET_SHIFT = 8;               // ~1/256 decay per packet (~6s @ 23ms)
+    static constexpr int FORGET_SHIFT = 10;              // ~1/1024 decay per packet (~24s @ 23ms)
+    static constexpr int HEADROOM_PCT = 150;             // cushion = 1.5x measured percentile delay
     static constexpr int BASE_CREEP_SHIFT = 10;          // mBaseNs creep speed
     static constexpr int64_t ONE = 1 << 20;              // histogram fixed-point unit
 
@@ -346,10 +348,10 @@ public:
 
 private:
 
-    // latency ceiling for cushion: 2x, but never below TRIM_FLOOR_MS so tiny cushion
+    // latency ceiling for cushion: 3x, but never below TRIM_FLOOR_MS so tiny cushion
     // still gets slack before a trim (trim costs a glitch)
     size_t capOf(size_t cushionSamples) const {
-        return std::max(cushionSamples * 2, (size_t)mSampleRate * TRIM_FLOOR_MS / 1000 * mChannels);
+        return std::max(cushionSamples * 3, (size_t)mSampleRate * TRIM_FLOOR_MS / 1000 * mChannels);
     }
 
     void writeSilenceFrames(size_t frames) {

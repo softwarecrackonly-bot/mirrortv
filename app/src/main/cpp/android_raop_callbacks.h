@@ -36,6 +36,7 @@ typedef struct {
     jmethodID on_video_connection_closed;
     jmethodID on_video_reset;
     jmethodID on_video_session_poll;
+    jmethodID on_photo;
     int h265_enabled;
     int require_pin;
     char *registered_keys[16];

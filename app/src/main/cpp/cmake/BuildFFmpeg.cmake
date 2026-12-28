@@ -38,12 +38,27 @@ if(SANITIZE)
     set(_ffmpeg_sanitize "--extra-cflags=${_ff_scflags}" "--extra-ldflags=${_ff_sldflags}")
 endif()
 
+# FFmpeg's configure is a POSIX shell script and its build uses GNU make.
+# On Windows, a native POSIX shell and GNU make (w64devkit) plus a host C
+# compiler are required for FFmpeg's build tools.
+if(CMAKE_HOST_WIN32)
+    find_program(FFMPEG_HOST_SH NAMES sh.exe bash.exe REQUIRED)
+    find_program(FFMPEG_HOST_MAKE NAMES make.exe REQUIRED)
+    set(_ffmpeg_configure ${FFMPEG_HOST_SH} <SOURCE_DIR>/configure)
+    set(_ffmpeg_build ${FFMPEG_HOST_MAKE} -j${_ffmpeg_jobs})
+    set(_ffmpeg_install ${FFMPEG_HOST_MAKE} install)
+else()
+    set(_ffmpeg_configure <SOURCE_DIR>/configure)
+    set(_ffmpeg_build make -j${_ffmpeg_jobs})
+    set(_ffmpeg_install make install)
+endif()
+
 ExternalProject_Add(ffmpeg_ep
     SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/ffmpeg
     DOWNLOAD_COMMAND ""
     PREFIX ${CMAKE_BINARY_DIR}/ffmpeg-ep
     INSTALL_DIR ${FFMPEG_INSTALL}
-    CONFIGURE_COMMAND <SOURCE_DIR>/configure
+    CONFIGURE_COMMAND ${_ffmpeg_configure}
         --prefix=<INSTALL_DIR>
         --target-os=android --arch=${_ffmpeg_arch} ${_ffmpeg_cpu} --enable-cross-compile
         --cc=${_ffmpeg_tc}/${_ffmpeg_triple}${AIRPLAY_ANDROID_API}-clang
@@ -55,8 +70,8 @@ ExternalProject_Add(ffmpeg_ep
         --disable-all --disable-debug --disable-network --disable-autodetect
         --enable-avcodec --enable-decoder=alac --enable-static --disable-shared
         ${_ffmpeg_sanitize}
-    BUILD_COMMAND make -j${_ffmpeg_jobs}
-    INSTALL_COMMAND make install
+    BUILD_COMMAND ${_ffmpeg_build}
+    INSTALL_COMMAND ${_ffmpeg_install}
     BUILD_BYPRODUCTS ${FFMPEG_INSTALL}/lib/libavcodec.a ${FFMPEG_INSTALL}/lib/libavutil.a
     LOG_CONFIGURE TRUE
     LOG_BUILD TRUE

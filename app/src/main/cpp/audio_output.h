@@ -139,8 +139,9 @@ private:
         if (mOboeBufferFrames > 0) {
             mStream->setBufferSizeInFrames(mOboeBufferFrames);
         } else if (mLowLatency) {
-            // smallest reasonable buffer in low-latency mode
-            mStream->setBufferSizeInFrames(mStream->getFramesPerBurst() * 2);
+            // keep a few bursts in low-latency mode: two bursts can underrun on
+            // scheduler hiccups (e.g. while mirroring video)
+            mStream->setBufferSizeInFrames(mStream->getFramesPerBurst() * 4);
         }
 
         // log what we actually got: oboe may clamp the buffer, fall back to a

@@ -113,6 +113,7 @@ fun MainScreen(
     val pin by viewModel.pinCode.collectAsState()
     val connections by viewModel.connectionCount.collectAsState()
     val audioOnly by viewModel.audioOnly.collectAsState()
+    val photo by viewModel.photo.collectAsState()
     val videoPlaybackActive by viewModel.videoPlaybackActive.collectAsState()
     val videoSessionPending by viewModel.videoSessionPending.collectAsState()
     val mirroringActive by viewModel.mirroringActive.collectAsState()
@@ -157,10 +158,10 @@ fun MainScreen(
 
     val activity = LocalContext.current as? Activity
     val videoScreen = videoPlaybackActive || videoSessionPending
-    LaunchedEffect(fullscreen, audioFullscreen, videoScreen) {
+    LaunchedEffect(fullscreen, audioFullscreen, videoScreen, photo) {
         val window = activity?.window ?: return@LaunchedEffect
         val controller = WindowInsetsControllerCompat(window, window.decorView)
-        if (fullscreen || audioFullscreen || videoScreen) {
+        if (fullscreen || audioFullscreen || videoScreen || photo != null) {
             controller.hide(WindowInsetsCompat.Type.systemBars())
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         } else {
@@ -577,6 +578,23 @@ fun MainScreen(
             contentAlignment = Alignment.Center
         ) {
             video()
+        }
+        return
+    }
+
+    // AirPlay photo / slideshow fills the screen until the sender stops or changes content.
+    if (photo != null && !isInPip) {
+        val bitmap = photo!!
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.Black),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = stringResource(R.string.cd_photo_cast),
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
         }
         return
     }

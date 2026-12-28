@@ -3,6 +3,7 @@ package io.github.jqssun.airplay.viewmodel
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.Surface
@@ -121,6 +122,12 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
 
     private val _serverName = MutableStateFlow(prefs.getString(Prefs.SERVER_NAME, Prefs.DEF_SERVER_NAME)!!)
     val serverName: StateFlow<String> = _serverName.asStateFlow()
+
+    private val _deviceType = MutableStateFlow(
+        if (prefs.getString(Prefs.DEVICE_TYPE, Prefs.DEF_DEVICE_TYPE) == Prefs.DEVICE_SPEAKER)
+            Prefs.DEVICE_SPEAKER else Prefs.DEVICE_TV
+    )
+    val deviceType: StateFlow<String> = _deviceType.asStateFlow()
 
     // Display & hardware capabilities
     private val _displayCapabilities = MutableStateFlow(app.displayCapabilities())
@@ -289,6 +296,9 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     // audio mode
     private val _audioOnly = MutableStateFlow(false)
     val audioOnly: StateFlow<Boolean> = _audioOnly.asStateFlow()
+
+    private val _photo = MutableStateFlow<Bitmap?>(null)
+    val photo: StateFlow<Bitmap?> = _photo.asStateFlow()
 
     private val _videoPlaybackActive = MutableStateFlow(false)
     val videoPlaybackActive: StateFlow<Boolean> = _videoPlaybackActive.asStateFlow()
@@ -486,6 +496,12 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
 
     fun setServerPort(port: Int) { _serverPort.value = port; prefs.edit().putInt(Prefs.SERVER_PORT, port).apply(); _applyByServerRestart() }
     fun setServerName(name: String) { _serverName.value = name; prefs.edit().putString(Prefs.SERVER_NAME, name).apply(); _applyByServerRestart() }
+    fun setDeviceType(mode: String) {
+        val normalized = if (mode == Prefs.DEVICE_SPEAKER) Prefs.DEVICE_SPEAKER else Prefs.DEVICE_TV
+        _deviceType.value = normalized
+        prefs.edit().putString(Prefs.DEVICE_TYPE, normalized).apply()
+        _applyByServerRestart()
+    }
     fun setAutoStart(v: Boolean) { _autoStart.value = v; prefs.edit().putBoolean(Prefs.AUTO_START, v).apply() }
     fun setBootAutoStart(v: Boolean) { _bootAutoStart.value = v; prefs.edit().putBoolean(Prefs.BOOT_AUTO_START, v).apply() }
     fun setRunInBackground(v: Boolean) { _runInBackground.value = v; prefs.edit().putBoolean(Prefs.RUN_IN_BACKGROUND, v).apply() }
@@ -614,6 +630,7 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
             launch { svc.videoAspect.collect { _videoAspect.value = it } }
             launch { svc.videoResolution.collect { _videoResolution.value = it } }
             launch { svc.audioOnly.collect { _audioOnly.value = it } }
+            launch { svc.photo.collect { _photo.value = it } }
             launch { svc.mirroringActive.collect { _mirroringActive.value = it } }
             launch { svc.trackInfo.collect { _trackInfo.value = it } }
             launch { svc.videoSessionHeld.collect { _videoSessionHeld.value = it } }

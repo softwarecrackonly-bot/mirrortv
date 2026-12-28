@@ -25,4 +25,6 @@ interface RaopCallbackHandler {
     fun onVideoReset(endOfStream: Boolean, generation: Long)
     // fired per sender GET /playback-info poll; polling starts before /play
     fun onVideoSessionPoll()
+    // AirPlay photo / slideshow via PUT /photo (JPEG bytes; may be empty for displayCached)
+    fun onPhoto(data: ByteArray, assetKey: String, action: String, transition: String)
 }

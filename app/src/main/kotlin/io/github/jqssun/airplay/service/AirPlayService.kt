@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.ConnectivityManager
@@ -120,6 +121,15 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     private val _audioOnly = MutableStateFlow(false)
     val audioOnly = _audioOnly.asStateFlow()
+
+    // AirPlay photo / slideshow currently displayed (null = none).
+    private val _photo = MutableStateFlow<Bitmap?>(null)
+    val photo = _photo.asStateFlow()
+
+    // MRU cache for preloaded (cacheOnly) photos, used on displayCached.
+    private val photoCache = object : LinkedHashMap<String, Bitmap>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>) = size > 8
+    }
 
     private val _videoPlaybackActive = MutableStateFlow(false)
     val videoPlaybackActive = _videoPlaybackActive.asStateFlow()
@@ -434,6 +444,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         val keyFile = filesDir.resolve("airplay.pem").absolutePath
         val nohold = prefs.getBoolean(Prefs.ALLOW_NEW_CONN, Prefs.DEF_ALLOW_NEW_CONN)
         val requirePin = prefs.getBoolean(Prefs.REQUIRE_PIN, Prefs.DEF_REQUIRE_PIN)
+        val speakerMode = prefs.getString(Prefs.DEVICE_TYPE, Prefs.DEF_DEVICE_TYPE) == Prefs.DEVICE_SPEAKER
 
         // oboe's OpenSL ES backend (pre-AAudio devices, API < 27) can't discover native
         // rate / burst size itself; feed it AudioManager values so low-latency buffer
@@ -476,9 +487,10 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         NativeBridge.nativeSetCodecs(nativeHandle, alac, aac)
         val advertiseVideo = prefs.getBoolean(Prefs.ADVERTISE_VIDEO, Prefs.DEF_ADVERTISE_VIDEO)
         val advertiseAudio = prefs.getBoolean(Prefs.ADVERTISE_AUDIO, Prefs.DEF_ADVERTISE_AUDIO)
-        NativeBridge.nativeSetHlsEnabled(nativeHandle, advertiseVideo)
+        NativeBridge.nativeSetDeviceMode(nativeHandle, speakerMode)
+        NativeBridge.nativeSetHlsEnabled(nativeHandle, advertiseVideo && !speakerMode)
         NativeBridge.nativeSetLang(nativeHandle, "", "", resources.configuration.locales.toLanguageTags().replace(',', ':'))
-        NativeBridge.nativeSetAudioEnabled(nativeHandle, advertiseAudio)
+        NativeBridge.nativeSetAudioEnabled(nativeHandle, advertiseAudio || speakerMode)
         NativeBridge.nativeSetPlist(nativeHandle, "maxFPS", maxFps)
         NativeBridge.nativeSetPlist(nativeHandle, "overscanned", if (overscanned) 1 else 0)
         if (audioLatencyMs >= 0) {
@@ -494,11 +506,22 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         NativeBridge.nativeSetDisplaySize(nativeHandle, w, h, maxFps)
 
         val requestedPort = prefs.getInt(Prefs.SERVER_PORT, Prefs.DEF_SERVER_PORT).coerceIn(1, 65535)
-        val port = NativeBridge.nativeStart(nativeHandle, requestedPort)
+        // Try the configured port first, then the next 19 ports. Another AirPlay
+        // receiver app on the same TV may already own 7000; mDNS advertises the
+        // port we actually bind, so a free fallback port still works.
+        var port = -1
+        val lastTry = minOf(65535, requestedPort + 19)
+        for (candidate in requestedPort..lastTry) {
+            port = NativeBridge.nativeStart(nativeHandle, candidate)
+            if (port >= 0) break
+        }
         if (port < 0) {
-            log("Failed to start on port $requestedPort")
+            log("Failed to start: ports $requestedPort-$lastTry are in use")
             _failStart()
             return
+        }
+        if (port != requestedPort) {
+            log("Port $requestedPort is in use; using port $port instead")
         }
 
         // register mdns services
@@ -506,7 +529,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         val airplayTxt = NativeBridge.nativeGetAirplayTxtRecords(nativeHandle) ?: emptyMap()
         val raopName = NativeBridge.nativeGetRaopServiceName(nativeHandle) ?: "AirPlay"
         val resolvedName = NativeBridge.nativeGetServerName(nativeHandle) ?: effectiveName
-        val advAudio = prefs.getBoolean(Prefs.ADVERTISE_AUDIO, Prefs.DEF_ADVERTISE_AUDIO)
+        val advAudio = speakerMode || prefs.getBoolean(Prefs.ADVERTISE_AUDIO, Prefs.DEF_ADVERTISE_AUDIO)
 
         lastBoundPort = port
         lastRaopName = raopName
@@ -694,6 +717,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         airPlayVideoPlayer.stop()
         mediaSession?.isActive = false
         _audioOnly.value = false
+        _clearPhoto()
         _videoPlaybackActive.value = false
         _mirroringActive.value = false
         _videoPlaybackInfo.value = VideoPlaybackInfo()
@@ -844,6 +868,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onVideoPlay(location: String, startPositionSeconds: Float, generation: Long) {
         _postServerCallback {
+            _clearPhoto()
             // URL equality is not session identity. Each /play gets a fresh player.
             _decideVideoSession(Reason.NEW_PLAY)
             _videoGeneration = generation
@@ -881,8 +906,11 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         airPlayVideoPlayer.setRate(rate)
     }
 
-    override fun onVideoStop(generation: Long) = _postVideoCommand(generation) {
-        _decideVideoSession(Reason.SENDER_STOP)
+    override fun onVideoStop(generation: Long) {
+        _postServerCallback { _clearPhoto() }
+        _postVideoCommand(generation) {
+            _decideVideoSession(Reason.SENDER_STOP)
+        }
     }
 
     override fun onVideoConnectionClosed(generation: Long) = _postVideoCommand(generation) {
@@ -907,6 +935,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onVideoSize(srcW: Float, srcH: Float, w: Float, h: Float) {
         clearPin()
+        if (_photo.value != null) _clearPhoto()
         if (w > 0 && h > 0) {
             _videoAspect.value = w / h
             _videoResolution.value = "${w.toInt()}x${h.toInt()}"
@@ -992,6 +1021,43 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _postServerCallback { _onConnectionDestroy() }
     }
 
+    override fun onPhoto(data: ByteArray, assetKey: String, action: String, transition: String) {
+        // Decode on the native httpd thread, then show/cache on the main thread.
+        val bmp = if (data.isNotEmpty()) BitmapFactory.decodeByteArray(data, 0, data.size) else null
+        _postServerCallback {
+            when {
+                action.equals("cacheOnly", ignoreCase = true) -> {
+                    if (bmp != null && assetKey.isNotEmpty()) synchronized(photoCache) { photoCache[assetKey] = bmp }
+                }
+                action.equals("displayCached", ignoreCase = true) -> {
+                    val cached = synchronized(photoCache) { photoCache[assetKey] }
+                    if (cached != null) _showPhoto(cached)
+                }
+                else -> {
+                    if (bmp != null) {
+                        if (assetKey.isNotEmpty()) synchronized(photoCache) { photoCache[assetKey] = bmp }
+                        _showPhoto(bmp)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun _showPhoto(bmp: Bitmap) {
+        val firstPhoto = _photo.value == null
+        clearPin()
+        if (_videoPlaybackActive.value) _decideVideoSession(Reason.SENDER_STOP)
+        _audioOnly.value = false
+        _photo.value = bmp
+        log("Photo displayed (${bmp.width}x${bmp.height})")
+        if (firstPhoto && shouldLaunchOnConnect()) launchMainActivity()
+    }
+
+    private fun _clearPhoto() {
+        if (_photo.value != null) _photo.value = null
+        synchronized(photoCache) { photoCache.clear() }
+    }
+
     private fun _onConnectionDestroy() {
         _connectionCount.value = (_connectionCount.value - 1).coerceAtLeast(0)
         if (_connectionCount.value == 0) {
@@ -1000,6 +1066,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             // last client gone: release audio output devices to save power
             audioRenderer.stop()
             _audioOnly.value = false
+            _clearPhoto()
             _lastVideoPollAt = 0
             // Do not clear explicit-stop suppression on transport churn.
             _coverArtBytes = null

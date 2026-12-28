@@ -18,6 +18,10 @@ const char *android_dnssd_get_airplay_txt_val(dnssd_t *dnssd, int index);
 void android_dnssd_set_codecs(dnssd_t *dnssd, int alac, int aac);
 const char *android_dnssd_get_raop_servname(dnssd_t *dnssd);
 
+/* 0 = Apple TV style receiver (default), 1 = audio-only HomePod style speaker. */
+void android_dnssd_set_device_mode(dnssd_t *dnssd, int speaker);
+const char *android_dnssd_get_model(dnssd_t *dnssd);
+
 #ifdef __cplusplus
 }
 #endif

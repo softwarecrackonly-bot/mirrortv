@@ -1,66 +1,64 @@
-# Shield AirPlay
+# MirrorTV
 
-![Shield AirPlay — 4K AirPlay Receiver for NVIDIA Shield & Android TV](docs/hero.jpg)
+A free, open-source AirPlay receiver for **Android TV and Google TV**. No ads, subscriptions, analytics, or paid feature gates.
 
-[![Latest release](https://img.shields.io/github/v/release/ebreen/shield-airplay)](https://github.com/ebreen/shield-airplay/releases/latest)
-[![GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
-
-A free, open-source AirPlay receiver for **NVIDIA Shield and Android TV**. No ads, subscriptions, analytics, or paid feature gates.
-
-## Download
-
-**[Download the latest signed APK →](https://github.com/ebreen/shield-airplay/releases/latest)**
-
-Release downloads include the APK, corresponding source, and SHA-256 checksums. Previous releases remain available for rollback.
+Licensed under [GPLv3](LICENSE).
 
 ## What it does
 
-- **Cast 4K video:** AirPlay URL/HLS playback with fast-start 4K buffering, auto frame-rate matching (`24p`/`25p`/`50p`/`60p`), live subtitles, audio track switching, stream quality badges, and TV-remote controls.
-- **Mirror your screen:** iPhone, iPad, and Mac screen mirroring with H.264/HEVC hardware decoding, 4K HEVC support, optional HDR passthrough, and GLES Contrast-Adaptive Sharpening (CAS).
-- **Play music:** AAC and ALAC audio, artwork-tinted lounge mode (including fullscreen), metadata, and media-session controls.
-- **Fit your 4K TV:** D-pad navigation, live display/HDR/network capability bar, Stats HUD, OLED pixel shift, Picture-in-Picture, and persistent light/dark themes.
-- **Stay available:** optional PIN protection, boot startup, automatic mDNS discovery recovery on network changes, and background receiver operation.
+- **Mirror your screen:** iPhone, iPad, and Mac screen mirroring with H.264/HEVC hardware decoding, up to 4K, optional HDR passthrough, and GLES Contrast-Adaptive Sharpening (CAS).
+- **Play music:** AAC-ELD, AAC-LC, and ALAC audio, album artwork, metadata, and media controls.
+- **Cast video:** AirPlay URL/HLS playback with fast-start 4K buffering, auto frame-rate matching (`24p`/`25p`/`50p`/`60p`), live subtitles, audio track switching, and TV-remote controls.
+- **Cast photos:** Send a photo from an iPhone or iPad to show it full screen on the TV.
+- **Speaker mode:** Use the receiver as an audio-only AirPlay speaker, like a HomePod-style endpoint.
+- **Fit your TV:** D-pad navigation, live display/HDR/network status bar, Stats HUD, OLED pixel shift, picture-in-picture, and light/dark themes.
+- **Stay available:** Optional PIN, boot start, mDNS discovery recovery on network changes, background operation, and automatic port fallback when another app already holds AirPlay port 7000.
 
-### Latest update: 2.1.0
+### Version 3.0.0 highlights
 
-4K TV overhaul adding auto HDMI/seamless frame-rate matching, GLES CAS mirroring sharpness, 4K HEVC resolution handling, fast-start Media3 buffering, live subtitle rendering and audio/subtitle track selection, a live Stats HUD for AirPlay video and mirroring, reactive ViewModel updates with non-blocking log persistence, automatic mDNS discovery refresh, fullscreen music lounge, and OLED pixel shift. See the [release notes](https://github.com/ebreen/shield-airplay/releases/tag/v2.1.0-shield) for details.
+- App name: **MirrorTV** (`dev.airplaytv.receiver`; the package ID is unchanged, so existing installs update in place).
+- Photo casting and Speaker mode.
+- Fixed AirPlay ports (RTSP/HTTP 7000, mirror data 7100, UDP timing 7011, control 6001, data 6000) with automatic fallback if the port is busy.
+- More stable audio: larger adaptive jitter cushion, 99th-percentile target by default, slower jitter history decay, a wider trim ceiling, and a larger low-latency hardware output buffer. These changes are intended to reduce the audio cuts and underruns seen during screen mirroring.
 
 ## Install
 
-1. Download `Shield-AirPlay-2.1.0-shield.apk` from Releases and sideload it with a file manager, or use ADB:
+1. Download the latest signed release APK (`MirrorTV-3.0.0-release.apk`) from the **Releases** page of this repository.
+2. Install it on your Android TV or Google TV device, or use ADB:
 
    ```bash
-   adb install -r Shield-AirPlay-2.1.0-shield.apk
+   adb install -r MirrorTV-3.0.0-release.apk
    ```
 
-2. Open **Shield AirPlay**. Allow **Display over other apps** if you want incoming casts to open automatically.
-3. Keep the sender and Shield on the same LAN. Use the sender app's **AirPlay** button for video/audio, or **Control Center → Screen Mirroring → Shield AirPlay** for mirroring.
+3. Open **MirrorTV**. Allow **Display over other apps** if you want incoming casts to open automatically.
+4. Connect the phone and TV to the same Wi-Fi/LAN. On the iPhone, open **Control Center → Screen Mirroring** and choose **MirrorTV**, or use the **AirPlay** button in a media app.
 
-The package is `no.gior.shieldairplay`. Updates signed with the same release key preserve app data. Tailscale can carry ADB installation traffic, but it does not provide ordinary AirPlay multicast discovery.
+Updates signed with the same release key keep app data. If another receiver app holds port 7000, MirrorTV tries the next ports and advertises the active port.
 
 ## Limits
 
-DRM-protected video, including protected Apple TV content, and AirPlay 2 multi-room audio are not supported. Network and sender compatibility can vary.
-
-UxPlay includes a reverse-engineered FairPlay compatibility component whose upstream project describes its legal status as unclear. Review the laws that apply where you use or distribute it.
+- DRM-protected video, including protected Apple TV content, is not supported.
+- AirPlay 2 multi-room audio is not supported.
+- Network and sender compatibility can vary.
+- UxPlay includes a reverse-engineered FairPlay compatibility component whose upstream project describes its legal status as unclear. Review the laws that apply where you use or distribute it.
 
 ## Build and contribute
 
 ```bash
-git clone --recurse-submodules https://github.com/ebreen/shield-airplay.git
-cd shield-airplay
+git clone --recurse-submodules https://github.com/softwarecrackonly-bot/mirrortv.git mirrortv
+cd mirrortv
 ```
 
-- **[Build guide](SHIELD_BUILD.md):** pinned toolchain, signing, and separate build/validation commands.
+- **[Build guide](BUILD.md):** pinned toolchain, signing, and release commands.
 - **[Development guide](AGENTS.md):** architecture, privacy rules, lifecycle behaviour, and device acceptance.
-- **[CI status](https://github.com/ebreen/shield-airplay/actions/workflows/ci.yml):** automation results, separate from release and manual-device verification.
+- **CI:** `.github/workflows/ci.yml` runs unit tests, lint, and a debug APK build on pushes and pull requests.
 
-Keep APKs, build caches, signing keys, local configuration, and device captures out of Git. Distributable binaries belong in Releases. Native builds apply the tracked UxPlay patch stack inside its submodule; preserve unrelated edits when cleaning that generated state.
+Keep APKs, build caches, signing keys, `local.properties`, device captures, and private logs out of Git. Distributable binaries belong in Releases.
 
-## Licence and credits
+## License and credits
 
-Licensed under [GPLv3](LICENSE). Corresponding source and upstream attribution must remain available when distributing modified builds.
+MirrorTV is licensed under [GPLv3](LICENSE). Corresponding source and upstream attribution must remain available when you distribute modified builds.
 
-Based on [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server), with work from [UxPlay](https://github.com/FDH2/UxPlay), [FFmpeg](https://ffmpeg.org), [libplist](https://github.com/libimobiledevice/libplist), and [Next Player](https://github.com/anilbeesetti/nextplayer).
+This project is a modified fork of [ebreen/shield-airplay](https://github.com/ebreen/shield-airplay), which is based on [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server). It also uses work from [UxPlay](https://github.com/FDH2/UxPlay), [FFmpeg](https://ffmpeg.org), [libplist](https://github.com/libimobiledevice/libplist), [OpenSSL](https://www.openssl.org), [Oboe](https://github.com/google/oboe), and [Next Player](https://github.com/anilbeesetti/nextplayer). Bundled third-party components keep their own licenses; see their source trees and `app/src/main/cpp/third_party/`.
 
 Not affiliated with Apple Inc. Product names and trademarks belong to their respective owners.

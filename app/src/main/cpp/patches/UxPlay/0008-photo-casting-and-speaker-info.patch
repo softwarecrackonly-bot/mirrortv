@@ -1,0 +1,89 @@
+--- a/lib/raop.h
++++ b/lib/raop.h
+@@ -113,6 +113,11 @@
+     float  (*on_video_playlist_remove) (void *cls);
+     /* Read-only snapshot; must not call the player or count as a sender poll. */
+     const char *(*on_video_state)(void *cls, uint64_t *generation);
++    /* AirPlay photo (PUT /photo): data is JPEG bytes (may be empty for displayCached);
++       action is X-Apple-AssetAction (cacheOnly/displayCached/empty), transition is
++       X-Apple-Transition. */
++    void  (*on_photo) (void *cls, const char *data, int datalen, const char *asset_key,
++                       const char *action, const char *transition);
+ };
+ 
+ typedef struct raop_callbacks_s raop_callbacks_t;
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -474,6 +474,8 @@
+         } else if (!strcmp(method, "PUT")) {
+             if (!strncmp (url, "/setProperty?", strlen("/setProperty?"))) {
+                 handler = &http_handler_set_property;
++            } else if (!strcmp(url, "/photo")) {
++                handler = &http_handler_photo;
+             }
+         }
+     } else if (hls_request) {
+--- a/lib/http_handlers.h
++++ b/lib/http_handlers.h
+@@ -138,7 +138,14 @@
+     plist_t mac_address_node = plist_new_string(hw_addr);
+     plist_dict_set_item(r_node, "macAddress", mac_address_node);
+ 
+-    plist_t model_node = plist_new_string(GLOBAL_MODEL);
++#if defined(__ANDROID__)
++    /* Android build: model can be overridden at runtime for speaker mode. */
++    extern const char *android_dnssd_get_model(dnssd_t *dnssd);
++    const char *model_str = android_dnssd_get_model(raop->dnssd);
++#else
++    const char *model_str = GLOBAL_MODEL;
++#endif
++    plist_t model_node = plist_new_string(model_str);
+     plist_dict_set_item(r_node, "model", model_node);
+ 
+     plist_t os_build_node = plist_new_string("12B435");
+@@ -224,6 +231,27 @@
+     raop->callbacks.on_video_stop(raop->callbacks.cls);
+ }
+ 
++/* handles PUT /photo http requests: the Client pushes a JPEG to display (AirPlay photo /
++   slideshow). Headers: X-Apple-AssetKey (uuid), X-Apple-AssetAction (cacheOnly/displayCached),
++   X-Apple-Transition. Body is the JPEG (empty for displayCached). */
++static void
++http_handler_photo(raop_conn_t *conn, http_request_t *request, http_response_t *response,
++                   char **response_data, int *response_datalen) {
++    raop_t *raop = conn->raop;
++    int datalen = 0;
++    const char *data = http_request_get_data(request, &datalen);
++    const char *asset_key = http_request_get_header(request, "X-Apple-AssetKey");
++    const char *action = http_request_get_header(request, "X-Apple-AssetAction");
++    const char *transition = http_request_get_header(request, "X-Apple-Transition");
++    logger_log(raop->logger, LOGGER_INFO,
++               "client HTTP request PUT /photo: %d bytes assetKey=%s action=%s transition=%s",
++               datalen, asset_key ? asset_key : "", action ? action : "", transition ? transition : "");
++    if (raop->callbacks.on_photo) {
++        raop->callbacks.on_photo(raop->callbacks.cls, data, datalen, asset_key, action, transition);
++    }
++    /* response defaults to 200 OK */
++}
++
+ /* handles PUT /setProperty http requests from Client to Server */
+ 
+ static void
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -157,7 +157,14 @@
+     plist_t keep_alive_send_stats_as_body_node = plist_new_bool(1);
+     plist_dict_set_item(res_node, "keepAliveSendStatsAsBody", keep_alive_send_stats_as_body_node);
+ 
+-    plist_t model_node = plist_new_string(GLOBAL_MODEL);
++#if defined(__ANDROID__)
++    /* Android build: model can be overridden at runtime for speaker mode. */
++    extern const char *android_dnssd_get_model(dnssd_t *dnssd);
++    const char *model_str = android_dnssd_get_model(raop->dnssd);
++#else
++    const char *model_str = GLOBAL_MODEL;
++#endif
++    plist_t model_node = plist_new_string(model_str);
+     plist_dict_set_item(res_node, "model", model_node);
+ 
+     /* dont need anything below here in the Bluetooth LE response */

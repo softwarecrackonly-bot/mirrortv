@@ -69,6 +69,7 @@ void android_callbacks_init(android_callback_ctx_t *ctx, JNIEnv *env, jobject ca
     ctx->on_video_connection_closed = (*env)->GetMethodID(env, cls, "onVideoConnectionClosed", "(J)V");
     ctx->on_video_reset = (*env)->GetMethodID(env, cls, "onVideoReset", "(ZJ)V");
     ctx->on_video_session_poll = (*env)->GetMethodID(env, cls, "onVideoSessionPoll", "()V");
+    ctx->on_photo = (*env)->GetMethodID(env, cls, "onPhoto", "([BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V");
     (*env)->DeleteLocalRef(env, cls);
 }
 
@@ -385,6 +386,25 @@ static float _video_playlist_remove(void *cls) {
     return (float) position;
 }
 
+static void _on_photo(void *cls, const char *data, int datalen, const char *asset_key,
+                      const char *action, const char *transition) {
+    android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
+    JNIEnv *env = _get_env(ctx);
+    if (!env) return;
+    jbyteArray arr = (*env)->NewByteArray(env, datalen > 0 ? datalen : 0);
+    if (datalen > 0 && data) {
+        (*env)->SetByteArrayRegion(env, arr, 0, datalen, (jbyte *)data);
+    }
+    jstring jkey = (*env)->NewStringUTF(env, asset_key ? asset_key : "");
+    jstring jaction = (*env)->NewStringUTF(env, action ? action : "");
+    jstring jtrans = (*env)->NewStringUTF(env, transition ? transition : "");
+    (*env)->CallVoidMethod(env, ctx->callback_obj, ctx->on_photo, arr, jkey, jaction, jtrans);
+    (*env)->DeleteLocalRef(env, arr);
+    (*env)->DeleteLocalRef(env, jkey);
+    (*env)->DeleteLocalRef(env, jaction);
+    (*env)->DeleteLocalRef(env, jtrans);
+}
+
 static int _video_set_codec(void *cls, video_codec_t codec) {
     android_callback_ctx_t *ctx = (android_callback_ctx_t *)cls;
     LOGI("video_set_codec: %d (h265_enabled=%d)", codec, ctx->h265_enabled);
@@ -426,6 +446,7 @@ void android_callbacks_fill(raop_callbacks_t *cbs, android_callback_ctx_t *ctx) 
     cbs->on_video_acquire_playback_info = _video_acquire_playback_info;
     cbs->on_video_playlist_remove = _video_playlist_remove;
     cbs->on_video_state = _video_state;
+    cbs->on_photo = _on_photo;
     if (ctx->require_pin) {
         cbs->check_register = _check_register;
         cbs->register_client = _register_client;

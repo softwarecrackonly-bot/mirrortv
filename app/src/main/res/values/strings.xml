@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Shield AirPlay</string>
+    <string name="app_name">MirrorTV</string>
 
     <!-- Notification -->
     <string name="notification_channel">AirPlay Service</string>
-    <string name="notification_title">Shield AirPlay Running</string>
+    <string name="notification_title">MirrorTV Running</string>
     <string name="notification_text">Accepting AirPlay connections</string>
     <string name="notification_pin_title">AirPlay PIN Required</string>
     <string name="notification_pin_text">PIN: %1$s</string>
@@ -103,7 +103,7 @@
 
     <!-- Settings: Display -->
     <string name="setting_theme">App theme</string>
-    <string name="setting_theme_desc">Choose the appearance of the Shield AirPlay interface</string>
+    <string name="setting_theme_desc">Choose the appearance of the MirrorTV interface</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -251,4 +251,11 @@
     <string name="setting_subtitle_size_desc">Text size for AirPlay video captions</string>
     <string name="setting_tunneled_playback">Tunneled video playback</string>
     <string name="setting_tunneled_playback_desc">Use hardware A/V tunneling on Android TV for tighter 4K HDR sync (experimental)</string>
+
+    <!-- Device mode (TV receiver vs audio-only speaker) -->
+    <string name="setting_device_mode">Receiver mode</string>
+    <string name="setting_device_mode_desc">TV receiver shows mirroring, video and photos. Speaker advertises a HomePod-style audio device and is audio-only.</string>
+    <string name="device_mode_tv">TV receiver</string>
+    <string name="device_mode_speaker">Speaker</string>
+    <string name="cd_photo_cast">AirPlay photo</string>
 </resources>

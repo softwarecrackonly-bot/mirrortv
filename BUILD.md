@@ -1,24 +1,28 @@
-# Shield AirPlay build
+# MirrorTV build
 
-`Shield AirPlay` is a personal NVIDIA Shield build of the GPLv3 project
-[`jqssun/android-airplay-server`](https://github.com/jqssun/android-airplay-server).
+`MirrorTV` is a GPLv3 AirPlay receiver for Android TV and Google TV. It is a modified
+fork of [`ebreen/shield-airplay`](https://github.com/ebreen/shield-airplay), which is
+based on [`jqssun/android-airplay-server`](https://github.com/jqssun/android-airplay-server).
 It contains no subscriptions, advertisements, analytics, or in-app purchases.
 
 ## Source provenance
 
-- Upstream revision: `c8defdd` (merged for 2.0.0-shield); use `git rev-parse HEAD` to pin the fork release.
+- Direct fork base: `ebreen/shield-airplay` at `9949f34`
+- Original base upstream: `jqssun/android-airplay-server` at `c8defdd` (Shield AirPlay 2.0 provenance)
+- Release pin: use `git rev-parse HEAD` to pin a MirrorTV release commit.
 - UxPlay: `462153392f2e30937424922039ff9f0cda5e7b1a` plus the tracked patch stack
 - FFmpeg: `38b88335f99e76ed89ff3c93f877fdefce736c13` (`n8.1.2`)
 - libplist: `f41b1ea67045e0c09339974d83e389972d84f166`
 - openssl-cmake: `4edd36a8dab5f85a8f92650b5bdf6e0cab13aab8`
 - Source date epoch: derive from the release commit with `git log -1 --pretty=%ct`
-- Licence: GPLv3. Preserve this source and licence when distributing the APK.
+- License: GPLv3. Preserve this source and license when distributing the APK.
 
-## Shield-specific changes
+## MirrorTV changes
 
-- Unique application ID: `no.gior.shieldairplay`
-- App and default receiver name: `Shield AirPlay`
-- ARM64 and ARMv7 native libraries for Shield TV variants
+- Unique application ID: `dev.airplaytv.receiver`
+- App and default receiver name: `MirrorTV`
+- Version 3.0.0: photo casting, Speaker mode, fixed AirPlay ports with automatic fallback, and more stable audio buffering defaults (larger adaptive cushion, 99th-percentile target, wider trim ceiling, larger low-latency output buffer)
+- ARM64, ARMv7, and x86_64 native libraries (x86_64 for emulator use)
 - Boot auto-start and background operation enabled by default
 - Sticky service recovery when Android kills the process, only while **Run in background** is enabled
 - JVM policy tests for service restart, opt-out, logging, theme, session lifetime, stale callbacks, and transient recovery
@@ -27,8 +31,8 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
 - Idle HTTP connection closure no longer owns the video lifetime; paused playback retains position and media-button routing
 - Explicit stops stay final outside the narrow two-second receiver-local pause compatibility grace
 - Native playback generations reject stale snapshots; `/play` no longer blocks its own HLS HTTP server
-- Since 2.0.1, negotiated AirPlay reverse connections receive real loading, playing, paused, and stopped state notifications; no fake playing state or broader stop suppression
-- Since 2.1.0, adds auto HDMI/seamless frame-rate matching (`DisplayModePolicy`), GLES Contrast-Adaptive Sharpening (`SharpnessMode`), 4K HEVC resolution handling (`ResolutionPolicy`), drift-guarded frame pacing (`FramePacingPolicy`), fast-start 4K Media3 buffering, live subtitle rendering and audio/subtitle track selection, live Stats HUD for AirPlay video and mirroring, reactive ViewModel state sync, debounced `Dispatchers.IO` log persistence, automatic mDNS discovery recovery, fullscreen music lounge, and OLED pixel shift
+- Inherited from Shield AirPlay 2.0.1: negotiated AirPlay reverse connections receive real loading, playing, paused, and stopped state notifications; no fake playing state or broader stop suppression
+- Inherited from Shield AirPlay 2.1.0: auto HDMI/seamless frame-rate matching (`DisplayModePolicy`), GLES Contrast-Adaptive Sharpening (`SharpnessMode`), 4K HEVC resolution handling (`ResolutionPolicy`), drift-guarded frame pacing (`FramePacingPolicy`), fast-start 4K Media3 buffering, live subtitle rendering and audio/subtitle track selection, live Stats HUD for AirPlay video and mirroring, reactive ViewModel state sync, debounced `Dispatchers.IO` log persistence, automatic mDNS discovery recovery, fullscreen music lounge, and OLED pixel shift
 - Bounded recovery for transient source errors and expired live windows; retry work is canceled on stop
 - TV-first navigation, larger typography, visible D-pad focus, safe edge margins, grouped settings and transport controls
 - System, Light, and Dark app themes persist and update without restarting the receiver
@@ -36,6 +40,8 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
 ## Features
 
 - iPhone, iPad, and Mac screen mirroring
+- Photo casting to the TV
+- Speaker mode (audio-only AirPlay receiver)
 - H.264 and H.265/HEVC hardware decoding
 - AAC-ELD, AAC-LC, and ALAC audio
 - AirPlay URL/HLS video playback and remote controls
@@ -47,7 +53,7 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
 
 ## Important limits
 
-- The sender and Shield must normally be on the same LAN/subnet because discovery uses mDNS.
+- The sender and TV must normally be on the same LAN/subnet because discovery uses mDNS.
   Tailscale does not carry multicast DNS by default. It is useful for ADB installation, not automatic AirPlay discovery.
 - DRM video, including protected Apple TV content, is not supported.
 - AirPlay 2 multi-room audio is not implemented.
@@ -65,10 +71,12 @@ The Dockerfile pins the base image by digest and installs these Android componen
 - Gradle `8.11.1` from the checked-in wrapper
 
 ```bash
-docker build --pull=false -t shield-airplay-builder docker
+docker build --pull=false -t mirrortv-builder docker
 ```
 
 Create a private signing keystore outside the repository and put its absolute path and credentials in ignored `local.properties` keys named `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`.
+
+The pure-Perl modules in `app/src/main/cpp/perl-modules/` come from the Perl 5 core distribution. They are copied into the OpenSSL source tree by `PatchOpenSSL.cmake` so that Windows build hosts with a minimal Perl can configure OpenSSL. They keep their own license notices.
 
 Run tests, lint, and assembly as separate memory-limited Gradle processes. This avoids retaining the native compile, lint, and R8 graphs at the same time on an 8 GB build host.
 
@@ -79,28 +87,28 @@ docker run --rm --user "$(id -u):$(id -g)" \
   -e GRADLE_USER_HOME=/gradle-cache \
   -e SOURCE_DATE_EPOCH \
   -v "$PWD:/workspace" \
-  -v "$HOME/.cache/shield-airplay-gradle:/gradle-cache" \
+  -v "$HOME/.cache/mirrortv-gradle:/gradle-cache" \
   -v "$HOME/.android-signing:/signing:ro" \
   -w /workspace \
-  shield-airplay-builder \
+  mirrortv-builder \
   ./gradlew clean testDebugUnitTest --no-daemon --max-workers=2 \
     '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8'
 
 docker run --rm --user "$(id -u):$(id -g)" \
   -e HOME=/tmp -e GRADLE_USER_HOME=/gradle-cache -e SOURCE_DATE_EPOCH \
   -v "$PWD:/workspace" \
-  -v "$HOME/.cache/shield-airplay-gradle:/gradle-cache" \
+  -v "$HOME/.cache/mirrortv-gradle:/gradle-cache" \
   -v "$HOME/.android-signing:/signing:ro" \
-  -w /workspace shield-airplay-builder \
+  -w /workspace mirrortv-builder \
   ./gradlew lintRelease --no-daemon --max-workers=2 \
     '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8'
 
 docker run --rm --user "$(id -u):$(id -g)" \
   -e HOME=/tmp -e GRADLE_USER_HOME=/gradle-cache -e SOURCE_DATE_EPOCH \
   -v "$PWD:/workspace" \
-  -v "$HOME/.cache/shield-airplay-gradle:/gradle-cache" \
+  -v "$HOME/.cache/mirrortv-gradle:/gradle-cache" \
   -v "$HOME/.android-signing:/signing:ro" \
-  -w /workspace shield-airplay-builder \
+  -w /workspace mirrortv-builder \
   ./gradlew assembleRelease --no-daemon --max-workers=2 \
     '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8'
 ```

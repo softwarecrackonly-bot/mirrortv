@@ -88,6 +88,14 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeInit(
         LOGE("raop_init2 failed: %d", ret);
     }
 
+    /* Use UxPlay's fixed "legacy" ports (UDP 7011 timing, 6001 control, 6000 data;
+       TCP 7100 mirroring). Fixed ports are firewall-friendly on Android TV and
+       allow host-side port forwarding for LAN testing. */
+    unsigned short udp_ports[3] = { 7011, 6001, 6000 };
+    raop_set_udp_ports(ctx->raop, udp_ports);
+    unsigned short tcp_ports[2] = { 7100, 7000 };
+    raop_set_tcp_ports(ctx->raop, tcp_ports);
+
     if (requirePin) {
         /* avoid UxPlay's random-PIN retry path: use one random PIN for this server run */
         int pin = random_pin();
@@ -330,6 +338,23 @@ Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeSetLang(
     take(subtitles, ctx->lang_subtitles);
     take(system, ctx->lang_system);
     raop_set_lang(ctx->raop, ctx->lang_requested.c_str(), ctx->lang_subtitles.c_str(), ctx->lang_system.c_str());
+}
+
+/* Speaker mode advertises a HomePod-style audio device and hides video/photo features. */
+extern "C"
+JNIEXPORT void JNICALL
+Java_io_github_jqssun_airplay_bridge_NativeBridge_nativeSetDeviceMode(
+        JNIEnv *env, jobject thiz, jlong handle, jboolean speakerMode) {
+
+    server_ctx_t *ctx = (server_ctx_t *)(intptr_t)handle;
+    if (!ctx || !ctx->dnssd) return;
+    int speaker = speakerMode ? 1 : 0;
+    android_dnssd_set_device_mode(ctx->dnssd, speaker);
+    /* photo (1), slideshow (5), screen mirroring (7), photo caching (13) */
+    dnssd_set_airplay_features(ctx->dnssd, 1, speaker ? 0 : 1);
+    dnssd_set_airplay_features(ctx->dnssd, 5, speaker ? 0 : 1);
+    dnssd_set_airplay_features(ctx->dnssd, 7, speaker ? 0 : 1);
+    dnssd_set_airplay_features(ctx->dnssd, 13, speaker ? 0 : 1);
 }
 
 /* feature bit 9 advertises audio support over dns-sd */
