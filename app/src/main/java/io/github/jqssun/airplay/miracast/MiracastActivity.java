@@ -420,7 +420,7 @@ public class MiracastActivity extends Activity {
             p2p.stopPeerDiscovery(channel, null);
             p2p.removeGroup(channel, null);
         } catch (Exception ignored) { }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             try { channel.close(); } catch (Exception ignored) { }
         }
         channel = null;
