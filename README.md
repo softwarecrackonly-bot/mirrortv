@@ -15,7 +15,7 @@ A free, open-source AirPlay receiver for **Android TV and Google TV**. Turn your
 
 Licensed under [GPLv3](LICENSE).
 
-**[Download MirrorTV 3.0.0 (APK)](https://github.com/softwarecrackonly-bot/mirrortv/releases/download/v3.0.0/MirrorTV-3.0.0-release.apk)** · [All releases](https://github.com/softwarecrackonly-bot/mirrortv/releases) · [Build from source](BUILD.md)
+**[Download MirrorTV 3.0.1 (APK)](https://github.com/softwarecrackonly-bot/mirrortv/releases/download/v3.0.1/MirrorTV-3.0.1-release.apk)** · [All releases](https://github.com/softwarecrackonly-bot/mirrortv/releases) · [Build from source](BUILD.md)
 
 ## Screenshots
 
@@ -42,6 +42,11 @@ Licensed under [GPLv3](LICENSE).
 - **Fit your TV:** D-pad navigation, live display/HDR/network status bar, Stats HUD, OLED pixel shift, picture-in-picture, and light/dark themes.
 - **Stay available:** Optional PIN, boot start, mDNS discovery recovery on network changes, background operation, and automatic port fallback when another app already holds AirPlay port 7000.
 
+### Version 3.0.1 highlights
+
+- Fixed screen-mirroring audio glitches and delay after silent pauses. Silent RTP frames stay on the audio timeline, so sound no longer builds a multi-second delay, bursts after a pause, or clicks when it starts again.
+- Existing installs update in place; the package ID is unchanged.
+
 ### Version 3.0.0 highlights
 
 - App name: **MirrorTV** (`dev.airplaytv.receiver`; the package ID is unchanged, so existing installs update in place).
@@ -51,13 +56,13 @@ Licensed under [GPLv3](LICENSE).
 
 ## Install
 
-**[Download the latest signed release APK](https://github.com/softwarecrackonly-bot/mirrortv/releases/latest)** (`MirrorTV-3.0.0-release.apk`, about 25 MB), then:
+**[Download the latest signed release APK](https://github.com/softwarecrackonly-bot/mirrortv/releases/latest)** (`MirrorTV-3.0.1-release.apk`, about 25 MB), then:
 
 1. Install it on your Android TV or Google TV device. You can copy the APK to the TV and open it, or use ADB:
 
    ```bash
    adb connect <TV-IP>:5555   # optional, only if ADB is enabled on the TV
-   adb install -r MirrorTV-3.0.0-release.apk
+   adb install -r MirrorTV-3.0.1-release.apk
    ```
 
 2. Open **MirrorTV**. Allow **Display over other apps** if you want incoming casts to open automatically.

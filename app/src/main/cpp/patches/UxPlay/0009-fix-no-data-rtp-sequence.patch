@@ -1,0 +1,62 @@
+diff --git a/lib/raop_buffer.c b/lib/raop_buffer.c
+index d0ed368..d59b70a 100644
+--- a/lib/raop_buffer.c
++++ b/lib/raop_buffer.c
+@@ -173,7 +173,7 @@ raop_buffer_enqueue(raop_buffer_t *raop_buffer, unsigned char *data, unsigned sh
+         return -1;
+     }
+     /* before time is synchronized, some empty data packets are sent */
+-    if (datalen == 12 || (datalen == 16 && !memcmp(&data[12], empty_packet_marker, 4))) {
++    if (datalen == 12) {
+         return 0;
+     }
+     int payload_size = datalen - 12;
+@@ -209,8 +209,13 @@ raop_buffer_enqueue(raop_buffer_t *raop_buffer, unsigned char *data, unsigned sh
+     entry->filled = 1;
+ 
+     entry->payload_data = malloc(payload_size);
+-    raop_buffer_decrypt(raop_buffer, data, entry->payload_data, payload_size, &entry->payload_size);
+-    assert((int) entry->payload_size <= payload_size);
++    if (datalen == 16 && !memcmp(&data[12], empty_packet_marker, 4)) {
++        memcpy(entry->payload_data, &data[12], payload_size);
++        entry->payload_size = payload_size;
++    } else {
++        raop_buffer_decrypt(raop_buffer, data, entry->payload_data, payload_size, &entry->payload_size);
++        assert((int) entry->payload_size <= payload_size);
++    }
+ 
+     /* Update the raop_buffer seqnums */
+     if (raop_buffer->is_empty) {
+diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
+index 35d42df..53628c5 100644
+--- a/lib/raop_rtp.c
++++ b/lib/raop_rtp.c
+@@ -587,12 +587,14 @@ raop_rtp_thread_udp(void *arg)
+                  raop_rtp->initial_sync = true;
+             }	    
+ 
+-            if (packetlen == 12 ||(packetlen == 16 && memcmp(packet + 12, no_data_marker, 4) == 0)) {
+-                /* this is a "no data" packet */
+-	        /* the first such packet could be used to provide the initial rtptime and seqnum formerly given in the RECORD request */
+-                continue;
++            /* the first no-data packet (len 12 or len 16 (12 + 4 byte marker) could be used to provide the initial rtptime and seqnum
++               formerly given in the RECORD request */
++            if (packetlen == 12) {
++                /* empty packet without the 4-byte no-data marker: add the marker (older protocol variant) */
++                memcpy(packet + 12, no_data_marker, 4);
++                packetlen = 16;
+             }
+-	    
++
+             if (raop_rtp->ct == 2 && packetlen == 44)  continue;   /* ignore the ALAC packets with format information only. */
+ 
+             raop_buffer_enqueue(raop_rtp->buffer, packet, packetlen, 1);
+@@ -608,6 +610,8 @@ raop_rtp_thread_udp(void *arg)
+                 uint32_t rtp_timestamp = 0;
+ 
+                 while ((payload = raop_buffer_dequeue(raop_rtp->buffer, &payload_size, &rtp_timestamp, &seqnum, no_resend))) {
++                    /* no-data marker payloads are passed through: the audio engine turns them into
++                       silence PCM for that RTP frame so the playout timeline never starves during pauses */
+                     audio_decode_struct audio_data; 
+                     audio_data.rtp_time = rtp_timestamp;
+                     audio_data.seqnum = seqnum;

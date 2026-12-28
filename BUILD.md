@@ -21,6 +21,7 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
 
 - Unique application ID: `dev.airplaytv.receiver`
 - App and default receiver name: `MirrorTV`
+- Version 3.0.1: fixed screen-mirroring audio delay and clicks after silent pauses. UxPlay keeps silent RTP frames in sequence, and the audio engine fills matching silence on the timeline in packet order
 - Version 3.0.0: photo casting, Speaker mode, fixed AirPlay ports with automatic fallback, and more stable audio buffering defaults (larger adaptive cushion, 99th-percentile target, wider trim ceiling, larger low-latency output buffer)
 - ARM64, ARMv7, and x86_64 native libraries (x86_64 for emulator use)
 - Boot auto-start and background operation enabled by default

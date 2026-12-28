@@ -11,6 +11,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "audio_engine.h"
 #include "audio_decoder.h"
@@ -133,6 +134,19 @@ struct AudioEngine {
         }
 
         const int ci = ctIndex(ct);
+        static constexpr uint8_t NO_DATA_MARKER[4] = {0x00, 0x68, 0x34, 0x00};
+        if (len == 4 && memcmp(data, NO_DATA_MARKER, 4) == 0) {
+            // sender marks a silent RTP frame: queue matching silence at its PTS so the
+            // timeline stays filled and speech resumes without a re-prime wait
+            int spf = ci >= 0 ? mQueued[ci].load(std::memory_order_acquire).spf : 0;
+            if (spf <= 0) spf = (ct == CT_ALAC) ? 352 : (ct == CT_AAC_LC) ? 1024 : 480;
+            // decoded frames use a separate drain thread: let all earlier frames land first
+            if (mDecoder.decoder) mDecoder.decoder->waitDrained();
+            const size_t samples = (size_t)spf * mChannels;
+            if (mSilence.size() < samples) mSilence.resize(samples);
+            mTimeline->write(mSilence.data(), samples, ptsNs);
+            return;
+        }
         const CodecFormat wantConfig = ci >= 0 ? mQueued[ci].load(std::memory_order_acquire) : CodecFormat{};
         // transient codec-service failure does not mute entire session
         const bool changed = ct != mDecoder.ct || wantConfig != mDecoder.format;
@@ -205,6 +219,7 @@ private:
 
     AudioDebugData mDebug{};
     std::atomic<int32_t> mDecodeErrors{0};
+    std::vector<int16_t> mSilence;  // zero-filled scratch for silent RTP frames (decode thread)
 };
 
 AudioEngine *audio_engine_create(std::shared_ptr<LogSink> log, int sampleRate, int channels) {

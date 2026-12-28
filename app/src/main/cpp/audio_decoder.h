@@ -5,7 +5,9 @@
 #include <media/NdkMediaCodec.h>
 #include <media/NdkMediaFormat.h>
 #include <atomic>
+#include <chrono>
 #include <climits>
+#include <condition_variable>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -126,6 +128,8 @@ public:
     virtual ~Decoder() = default;
     // called on RAOP receive thread; returns false = non-critical decode error
     virtual bool decode(const uint8_t *data, size_t len, int64_t ptsNs) = 0;
+    // wait until PCM from all previously queued packets has reached the timeline
+    virtual void waitDrained() {}
 };
 
 // 24-byte ALACSpecificConfig "magic cookie" (big-endian)
@@ -186,9 +190,21 @@ public:
         const size_t n = len < cap ? len : cap;
         memcpy(in, data, n);
         mProbe.record((int64_t)(ptsNs / 1000), monoNs());
+        mPendingOutputs.fetch_add(1, std::memory_order_release);
         // still queue packets that are too large, but truncate them and report as error
-        return AMediaCodec_queueInputBuffer(mCodec, (size_t)ii, 0, n, (uint64_t)(ptsNs / 1000), 0) ==
-                   AMEDIA_OK && n == len;
+        const bool ok = AMediaCodec_queueInputBuffer(mCodec, (size_t)ii, 0, n,
+                                                     (uint64_t)(ptsNs / 1000), 0) == AMEDIA_OK;
+        if (!ok) mPendingOutputs.fetch_sub(1, std::memory_order_release);
+        return ok && n == len;
+    }
+
+    // silence markers are written on the receive thread while decoded frames are written on
+    // the drain thread; wait so markers land after all earlier sound frames in the timeline
+    void waitDrained() override {
+        std::unique_lock<std::mutex> lk(mDrainWaitMutex);
+        mDrainWaitCv.wait_for(lk, std::chrono::milliseconds(100), [this] {
+            return mPendingOutputs.load(std::memory_order_acquire) == 0;
+        });
     }
 
 private:
@@ -211,6 +227,10 @@ private:
             const int64_t lat = mProbe.match((int64_t)info.presentationTimeUs, nowNs);
             if (lat >= 0) mLat.record(lat);
             mLat.setHeld(mProbe.inFlight());
+            if (mPendingOutputs.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+                std::lock_guard<std::mutex> lk(mDrainWaitMutex);
+                mDrainWaitCv.notify_all();
+            }
         }
     }
 
@@ -220,6 +240,9 @@ private:
     LatencyProbe mProbe;
     std::thread mDrainThread;
     std::atomic<bool> mDrainRun{false};   // drain thread stop signal
+    std::atomic<int> mPendingOutputs{0};  // queued inputs whose output is not yet written
+    std::mutex mDrainWaitMutex;
+    std::condition_variable mDrainWaitCv;
 };
 
 // route ffmpeg warnings/errors to logcat
