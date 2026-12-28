@@ -11,9 +11,26 @@
 
 # MirrorTV
 
-A free, open-source AirPlay receiver for **Android TV and Google TV**. No ads, subscriptions, analytics, or paid feature gates.
+A free, open-source AirPlay receiver for **Android TV and Google TV**. Turn your TV into an AirPlay receiver for screen mirroring, music, photos, and video from iPhone, iPad, and Mac. No ads, accounts, subscriptions, analytics, or paid feature gates.
 
 Licensed under [GPLv3](LICENSE).
+
+**[Download MirrorTV 3.0.0 (APK)](https://github.com/softwarecrackonly-bot/mirrortv/releases/download/v3.0.0/MirrorTV-3.0.0-release.apk)** · [All releases](https://github.com/softwarecrackonly-bot/mirrortv/releases) · [Build from source](BUILD.md)
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/overview.png" alt="MirrorTV overview screen with Ready for AirPlay status" width="49%"/>
+  <img src="docs/screenshots/settings.png" alt="MirrorTV settings screen with display and theme options" width="49%"/>
+  <br/>
+  <sub><b>Overview</b> and <b>Settings</b> on Android TV</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mirroring.png" alt="iPhone home screen mirrored to the TV with MirrorTV" width="100%"/>
+  <br/>
+  <sub><b>Screen mirroring:</b> an iPhone home screen shown on the TV through MirrorTV</sub>
+</p>
 
 ## What it does
 
@@ -34,17 +51,26 @@ Licensed under [GPLv3](LICENSE).
 
 ## Install
 
-1. Download the latest signed release APK (`MirrorTV-3.0.0-release.apk`) from the **Releases** page of this repository.
-2. Install it on your Android TV or Google TV device, or use ADB:
+**[Download the latest signed release APK](https://github.com/softwarecrackonly-bot/mirrortv/releases/latest)** (`MirrorTV-3.0.0-release.apk`, about 25 MB), then:
+
+1. Install it on your Android TV or Google TV device. You can copy the APK to the TV and open it, or use ADB:
 
    ```bash
+   adb connect <TV-IP>:5555   # optional, only if ADB is enabled on the TV
    adb install -r MirrorTV-3.0.0-release.apk
    ```
 
-3. Open **MirrorTV**. Allow **Display over other apps** if you want incoming casts to open automatically.
-4. Connect the phone and TV to the same Wi-Fi/LAN. On the iPhone, open **Control Center → Screen Mirroring** and choose **MirrorTV**, or use the **AirPlay** button in a media app.
+2. Open **MirrorTV**. Allow **Display over other apps** if you want incoming casts to open automatically.
+3. Connect the phone and TV to the same Wi-Fi/LAN. On the iPhone, open **Control Center → Screen Mirroring** and choose **MirrorTV**, or use the **AirPlay** button in a media app.
 
 Updates signed with the same release key keep app data. If another receiver app holds port 7000, MirrorTV tries the next ports and advertises the active port.
+
+## Requirements and compatibility
+
+- **TV:** Android TV or Google TV on Android 7.0 (API 24) or newer. Tested on Google TV Streamer (Android 14) and an Android TV emulator (Android 16, x86_64).
+- **Sender:** iPhone, iPad, or Mac with AirPlay.
+- **Network:** Both devices must be on the same Wi-Fi or local network. The network must allow mDNS discovery. MirrorTV uses AirPlay port 7000 by default and tries the next ports if it is busy.
+- **APK:** Signed release build with `arm64-v8a`, `armeabi-v7a`, and `x86_64` native libraries. No root or account is required.
 
 ## Limits
 
@@ -52,6 +78,10 @@ Updates signed with the same release key keep app data. If another receiver app 
 - AirPlay 2 multi-room audio is not supported.
 - Network and sender compatibility can vary.
 - UxPlay includes a reverse-engineered FairPlay compatibility component whose upstream project describes its legal status as unclear. Review the laws that apply where you use or distribute it.
+
+## Privacy
+
+MirrorTV has no ads, accounts, analytics, telemetry, subscriptions, or paid features. Network traffic is used only for local AirPlay discovery, control, and media.
 
 ## Build and contribute
 
@@ -73,4 +103,23 @@ MirrorTV is licensed under [GPLv3](LICENSE). Corresponding source and upstream a
 
 This project is a modified fork of [ebreen/shield-airplay](https://github.com/ebreen/shield-airplay), which is based on [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server). It also uses work from [UxPlay](https://github.com/FDH2/UxPlay), [FFmpeg](https://ffmpeg.org), [libplist](https://github.com/libimobiledevice/libplist), [OpenSSL](https://www.openssl.org), [Oboe](https://github.com/google/oboe), and [Next Player](https://github.com/anilbeesetti/nextplayer). Bundled third-party components keep their own licenses; see their source trees and `app/src/main/cpp/third_party/`.
 
+| Component | Used for | License |
+| --- | --- | --- |
+| [UxPlay](https://github.com/FDH2/UxPlay) | AirPlay protocol and mirroring engine | GPL-3.0 |
+| [FFmpeg](https://ffmpeg.org) | Software ALAC audio decoder (minimal build) | LGPL-2.1-or-later |
+| [libplist](https://github.com/libimobiledevice/libplist) | Apple property list parsing | LGPL-2.1-or-later |
+| [OpenSSL](https://www.openssl.org) | Cryptography for AirPlay pairing and encryption | Apache-2.0 |
+| [openssl-cmake](https://github.com/viaduck/openssl-cmake) | OpenSSL build scripts | MIT |
+| [Oboe](https://github.com/google/oboe) | Low-latency Android audio output | Apache-2.0 |
+| [Next Player](https://github.com/anilbeesetti/nextplayer) | UI and player design reference | GPL-3.0 |
+| AndroidX, Media3, Compose, Hilt, Kotlin | Android app libraries | Apache-2.0 |
+
 Not affiliated with Apple Inc. Product names and trademarks belong to their respective owners.
+
+## Special thanks
+
+- [jqssun](https://github.com/jqssun) for the original [android-airplay-server](https://github.com/jqssun/android-airplay-server).
+- [ebreen](https://github.com/ebreen) for [shield-airplay](https://github.com/ebreen/shield-airplay), the Android TV base.
+- [FDH2](https://github.com/FDH2) and the UxPlay contributors for the AirPlay server and protocol work.
+- [null-dev](https://github.com/null-dev), [cosminmocan](https://github.com/cosminmocan), [BasedLFO](https://github.com/BasedLFO), [TheSkyentist](https://github.com/TheSkyentist), [c0mrrr](https://github.com/c0mrrr), and [scavin](https://github.com/scavin) for their contributions to the upstream projects.
+- The FFmpeg, libplist, OpenSSL, Oboe, and Next Player projects for the tools and design work they share.
