@@ -336,9 +336,10 @@ public class MiracastActivity extends Activity {
 
     private String[] neededPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return new String[] { "android.permission.NEARBY_WIFI_DEVICES", Manifest.permission.ACCESS_FINE_LOCATION };
+            return new String[] { "android.permission.NEARBY_WIFI_DEVICES",
+                    Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION };
         }
-        return new String[] { Manifest.permission.ACCESS_FINE_LOCATION };
+        return new String[] { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION };
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
@@ -419,7 +420,9 @@ public class MiracastActivity extends Activity {
             p2p.stopPeerDiscovery(channel, null);
             p2p.removeGroup(channel, null);
         } catch (Exception ignored) { }
-        try { channel.close(); } catch (Exception ignored) { }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try { channel.close(); } catch (Exception ignored) { }
+        }
         channel = null;
     }
 
@@ -507,7 +510,7 @@ public class MiracastActivity extends Activity {
             final CountDownLatch done = new CountDownLatch(1);
             final boolean[] has = new boolean[1];
             try {
-                if (channel == null) return false;
+                if (channel == null || !hasP2pPermission()) return false;
                 p2p.requestGroupInfo(channel, new WifiP2pManager.GroupInfoListener() {
                     @Override public void onGroupInfoAvailable(WifiP2pGroup g) {
                         has[0] = g != null && g.getClientList() != null && !g.getClientList().isEmpty();
@@ -515,7 +518,7 @@ public class MiracastActivity extends Activity {
                     }
                 });
                 done.await(2, TimeUnit.SECONDS);
-            } catch (Exception e) { return false; }
+            } catch (SecurityException e) { return false; } catch (Exception e) { return false; }
             if (has[0]) return true;
             try { Thread.sleep(700); } catch (InterruptedException e) { return false; }
         }
