@@ -123,6 +123,11 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
     private val _serverName = MutableStateFlow(prefs.getString(Prefs.SERVER_NAME, Prefs.DEF_SERVER_NAME)!!)
     val serverName: StateFlow<String> = _serverName.asStateFlow()
 
+    private val _castReceiverEnabled = MutableStateFlow(
+        prefs.getBoolean(Prefs.CAST_RECEIVER_ENABLED, Prefs.DEF_CAST_RECEIVER_ENABLED)
+    )
+    val castReceiverEnabled: StateFlow<Boolean> = _castReceiverEnabled.asStateFlow()
+
     private val _deviceType = MutableStateFlow(
         if (prefs.getString(Prefs.DEVICE_TYPE, Prefs.DEF_DEVICE_TYPE) == Prefs.DEVICE_SPEAKER)
             Prefs.DEVICE_SPEAKER else Prefs.DEVICE_TV
@@ -501,6 +506,11 @@ class MainViewModel @Inject constructor(app: Application) : AndroidViewModel(app
         _deviceType.value = normalized
         prefs.edit().putString(Prefs.DEVICE_TYPE, normalized).apply()
         _applyByServerRestart()
+    }
+    fun setCastReceiverEnabled(v: Boolean) {
+        _castReceiverEnabled.value = v
+        prefs.edit().putBoolean(Prefs.CAST_RECEIVER_ENABLED, v).apply()
+        service?.syncCastReceiver()
     }
     fun setAutoStart(v: Boolean) { _autoStart.value = v; prefs.edit().putBoolean(Prefs.AUTO_START, v).apply() }
     fun setBootAutoStart(v: Boolean) { _bootAutoStart.value = v; prefs.edit().putBoolean(Prefs.BOOT_AUTO_START, v).apply() }

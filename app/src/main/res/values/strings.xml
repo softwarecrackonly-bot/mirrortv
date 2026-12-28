@@ -80,6 +80,14 @@
 
     <!-- Settings sections -->
     <string name="section_server">Server</string>
+    <string name="section_casting">Casting</string>
+    <string name="setting_cast_receiver">Chromecast media receiver</string>
+    <string name="setting_cast_receiver_desc">Experimental. Lets VLC and pychromecast send media links to MirrorTV. Stock YouTube, Google Home, and Chromecast screen mirroring are not supported. Uses the first free port from 8009 to 8020.</string>
+    <string name="setting_cast_receiver_no_permission">Tap to grant Display over other apps permission so casts open automatically</string>
+    <string name="setting_miracast">Miracast receiver</string>
+    <string name="setting_miracast_desc">Open the Wi-Fi Display receiver screen. Works on TVs that advertise Miracast with Wi-Fi Direct. Google TV Streamer does not support this mode.</string>
+    <string name="btn_open_receiver">Open</string>
+    <string name="miracast_title">Miracast receiver</string>
     <string name="section_connection">Connection</string>
     <string name="section_display">Display</string>
     <string name="section_decode">Decode</string>

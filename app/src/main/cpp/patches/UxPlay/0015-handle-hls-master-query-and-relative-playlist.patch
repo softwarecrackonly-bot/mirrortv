@@ -1,0 +1,39 @@
+diff --git a/lib/airplay_video.c b/lib/airplay_video.c
+index 811b4ae..b3d18ba 100644
+--- a/lib/airplay_video.c
++++ b/lib/airplay_video.c
+@@ -1186,6 +1186,19 @@ char *adjust_master_playlist (char *fcup_response_data, int fcup_response_datale
+         ptr = strstr(ptr, uri_prefix);
+     }
+ 
++    /* no absolute prefix (for example relative media URIs): copy the playlist unchanged
++     * instead of returning an uninitialised buffer */
++    if (counter == 0) {
++        char *copy = (char *) malloc((size_t)fcup_response_datalen + 1);
++        if (!copy) {
++            printf("Memory allocation failure (new_master)\n");
++            exit(1);
++        }
++        memcpy(copy, fcup_response_data, (size_t)fcup_response_datalen);
++        copy[fcup_response_datalen] = '\0';
++        return copy;
++    }
++
+     size_t len = uri_local_prefix_len - uri_prefix_len;
+     len *= counter;
+     len += fcup_response_datalen;
+diff --git a/lib/http_handlers.h b/lib/http_handlers.h
+index 438650b..63e7b4e 100644
+--- a/lib/http_handlers.h
++++ b/lib/http_handlers.h
+@@ -1080,7 +1080,9 @@ http_handler_hls(raop_conn_t *conn,  http_request_t *request, http_response_t *r
+         http_response_init(response, "HTTP/1.1", 404, "Not Found");
+         return;
+     }
+-    if (!strcmp(url, "/master.m3u8")){
++    /* the sender may append the original query string to the local master playlist URL */
++    if (!strncmp(url, "/master.m3u8", strlen("/master.m3u8")) &&
++        (url[strlen("/master.m3u8")] == '\0' || url[strlen("/master.m3u8")] == '?')) {
+         char * master_playlist  = get_master_playlist(airplay_video);
+         if (master_playlist) {
+             size_t len = strlen(master_playlist);

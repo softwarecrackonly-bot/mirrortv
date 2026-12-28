@@ -1,0 +1,68 @@
+diff --git a/lib/http_handlers.h b/lib/http_handlers.h
+index 2359d76..890bdfd 100644
+--- a/lib/http_handlers.h
++++ b/lib/http_handlers.h
+@@ -186,13 +186,17 @@ http_handler_scrub(raop_conn_t *conn, http_request_t *request, http_response_t *
+     float scrub_position = 0.0f;
+     if (data) {
+         data++;
+-        const char *position = strstr(data, "=") + 1;
+-        char *end = NULL;
+-        double value = strtod(position, &end);
+-        if (end && end != position) {
+-            scrub_position = (float) value;
+-            logger_log(raop->logger, LOGGER_DEBUG, "http_handler_scrub: got position = %.6f",
+-                       scrub_position);	  
++        const char *eq = strstr(data, "=");
++        if (eq && eq[1] != '\0') {
++            const char *position = eq + 1;
++            char *end = NULL;
++            double value = strtod(position, &end);
++            /* reject NaN/Inf and unparsable input instead of passing it to the player */
++            if (end && end != position && value >= -1e30 && value <= 1e30) {
++                scrub_position = (float) value;
++                logger_log(raop->logger, LOGGER_DEBUG, "http_handler_scrub: got position = %.6f",
++                           scrub_position);
++            }
+         }
+     }
+     logger_log(raop->logger, LOGGER_DEBUG, "**********************SCRUB %f ***********************",scrub_position);
+@@ -209,12 +213,16 @@ http_handler_rate(raop_conn_t *conn, http_request_t *request, http_response_t *r
+     float rate_value = 0.0f;
+     if (data) {
+         data++;
+-        const char *rate = strstr(data, "=") + 1;
+-        char *end = NULL;
+-        float value = strtof(rate, &end);
+-        if (end && end != rate) {
+-            rate_value =  value;
+-            logger_log(raop->logger, LOGGER_DEBUG, "http_handler_rate: got rate = %.6f", rate_value);
++        const char *eq = strstr(data, "=");
++        if (eq && eq[1] != '\0') {
++            const char *rate = eq + 1;
++            char *end = NULL;
++            float value = strtof(rate, &end);
++            /* reject NaN/Inf: a non-finite rate crashes PlaybackParameters in the app */
++            if (end && end != rate && value >= -1e30f && value <= 1e30f) {
++                rate_value = value;
++                logger_log(raop->logger, LOGGER_DEBUG, "http_handler_rate: got rate = %.6f", rate_value);
++            }
+         }
+     }
+     raop->callbacks.on_video_rate(raop->callbacks.cls, rate_value);
+diff --git a/lib/raop.c b/lib/raop.c
+index 092437b..08f319b 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -453,9 +453,9 @@ conn_request(void *ptr, http_request_t *request, http_response_t **response) {
+                 handler = &http_handler_play;
+             } else if (!strncmp (url, "/getProperty?", strlen("/getProperty?"))) {
+                 handler = &http_handler_get_property;
+-            } else if (!strncmp(url, "/scrub?", strlen("/scrub?"))) {
++            } else if (!strncmp(url, "/scrub?position=", strlen("/scrub?position="))) {
+                 handler = &http_handler_scrub;
+-            } else if (!strncmp(url, "/rate?", strlen("/rate?"))) {
++            } else if (!strncmp(url, "/rate?value=", strlen("/rate?value="))) {
+                 handler = &http_handler_rate;
+             } else if (!strcmp(url, "/stop")) {
+                 handler = &http_handler_stop;

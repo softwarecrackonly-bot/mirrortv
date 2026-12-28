@@ -10,6 +10,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -104,6 +105,7 @@ class AirPlayVideoPlayer(private val context: Context) {
     var onCues: ((List<String>) -> Unit)? = null
 
     private var recoveryAttempts = 0
+    private var hlsFallbackTried = false
     private var pendingRecovery: Runnable? = null
 
     // Execute inline on main so a following native /stop sees the just-applied pause.
@@ -139,6 +141,20 @@ class AirPlayVideoPlayer(private val context: Context) {
         }
         override fun onPlayerError(error: PlaybackException) {
             if (!current()) return
+            // HLS playlist served from a URL without a .m3u8 extension: ExoPlayer infers the type
+            // only from the extension, so retry once declaring it HLS.
+            if (!hlsFallbackTried && error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) {
+                val item = p.currentMediaItem
+                if (item != null && item.localConfiguration?.mimeType == null) {
+                    hlsFallbackTried = true
+                    val position = p.currentPosition.coerceAtLeast(0)
+                    Log.i("AirPlaySession", "PLAYER_ERROR_RETRY_HLS positionMs=$position")
+                    p.setMediaItem(item.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build(), position)
+                    p.prepare()
+                    _reportPlaybackInfo()
+                    return
+                }
+            }
             val behind = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
             val status = generateSequence<Throwable>(error) { it.cause }
                 .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
@@ -208,6 +224,7 @@ class AirPlayVideoPlayer(private val context: Context) {
         // recycling must not report the stopped sentinel: senders poll right after /play
         _stopInternal(reportStopped = false)
         recoveryAttempts = 0
+        hlsFallbackTried = false
         hasBeenReady = false
         droppedFramesTotal = 0L
 
@@ -326,7 +343,7 @@ class AirPlayVideoPlayer(private val context: Context) {
 
     fun setRate(rate: Float) = onMain {
         val p = player ?: return@onMain
-        if (rate <= 0f) {
+        if (!rate.isFinite() || rate <= 0f) {
             p.playWhenReady = false
         } else {
             p.playbackParameters = PlaybackParameters(rate.coerceAtLeast(0.1f))
@@ -343,8 +360,10 @@ class AirPlayVideoPlayer(private val context: Context) {
 
     // local speed toggle: unlike setRate it must not resume a paused player
     fun setSpeed(speed: Float) = onMain {
-        player?.playbackParameters = PlaybackParameters(speed.coerceAtLeast(0.1f))
-        _reportPlaybackInfo()
+        if (speed.isFinite()) {
+            player?.playbackParameters = PlaybackParameters(speed.coerceAtLeast(0.1f))
+            _reportPlaybackInfo()
+        }
     }
 
     fun setSkipSilence(enabled: Boolean) = onMain {

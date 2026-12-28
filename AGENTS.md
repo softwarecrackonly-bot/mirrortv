@@ -39,8 +39,11 @@ Do not attribute MirrorTV-specific defects to the upstream project without repro
 | `ui/SettingsScreen.kt` | TV-focusable settings UI |
 | `ui/theme/` | System/Light/Dark theme policy and Material color selection |
 | `renderer/` | MediaCodec mirroring and Media3 URL/HLS playback |
+| `cast/` | Experimental Cast V2 media receiver, fallback port mDNS, and Cast player activity |
+| `miracast/` | Miracast (Wi-Fi Display) receiver screen, RTSP sink, and MPEG-TS player |
 | `app/src/main/cpp/android_raop_callbacks.c` | JNI/native callback bridge; never log raw media locations |
 | `app/src/main/cpp/patches/UxPlay/` | Auditable patches applied to the pinned UxPlay submodule |
+| `docs/UPSTREAM-ISSUES.md` | Upstream issue audit and deferred hardware/device items |
 | `docker/Dockerfile` | Pinned Android SDK/NDK/CMake build environment |
 | `BUILD.md` | Exact signed release and verification procedure |
 
@@ -109,6 +112,8 @@ Current JVM policy suites cover:
 - Media URL credential/path/query/fragment redaction
 - iOS stop immediately after a local TV pause
 - Theme mode parsing and System/Light/Dark resolution
+- Cast V2 protocol, session, and mDNS discovery/fallback port tests
+- Miracast capability and RTSP text tests
 
 Add tests near the pure policy they protect. A feature is not complete because an APK assembled.
 
@@ -122,6 +127,8 @@ For playback changes, verify at least:
 | TV remote pause/resume | Paused view persists >10 seconds; same remote resumes |
 | Screen Mirroring | iPhone UI visible; hardware decoder active |
 | Audio-only | Playback, metadata, and transport controls |
+| Cast media (VLC/pychromecast) | TV opens the cast player; `PLAYING` progress and `FINISHED` state are reported |
+| Miracast screen | Opens from Settings; supported TVs show receiver steps, unsupported TVs show the Wi-Fi Direct message |
 | Process/reboot recovery | Foreground service, port 7000, and mDNS receiver return |
 | Theme change | Live switch, D-pad focus, persistence after app relaunch |
 

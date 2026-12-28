@@ -11,11 +11,11 @@
 
 # MirrorTV
 
-A free, open-source AirPlay receiver for **Android TV and Google TV**. Turn your TV into an AirPlay receiver for screen mirroring, music, photos, and video from iPhone, iPad, and Mac. No ads, accounts, subscriptions, analytics, or paid feature gates.
+A free, open-source AirPlay, Chromecast, and Miracast receiver for **Android TV and Google TV**. Turn your TV into a receiver for AirPlay screen mirroring, music, photos, and video from iPhone, iPad, and Mac, plus experimental Chromecast media casting and a Miracast receiver screen on supported TVs. No ads, accounts, subscriptions, analytics, or paid feature gates.
 
 Licensed under [GPLv3](LICENSE).
 
-**[Download MirrorTV 3.0.1 (APK)](https://github.com/softwarecrackonly-bot/mirrortv/releases/download/v3.0.1/MirrorTV-3.0.1-release.apk)** · [All releases](https://github.com/softwarecrackonly-bot/mirrortv/releases) · [Build from source](BUILD.md)
+**[Download MirrorTV (latest APK)](https://github.com/softwarecrackonly-bot/mirrortv/releases/latest)** · [All releases](https://github.com/softwarecrackonly-bot/mirrortv/releases) · [Build from source](BUILD.md)
 
 ## Screenshots
 
@@ -38,9 +38,18 @@ Licensed under [GPLv3](LICENSE).
 - **Play music:** AAC-ELD, AAC-LC, and ALAC audio, album artwork, metadata, and media controls.
 - **Cast video:** AirPlay URL/HLS playback with fast-start 4K buffering, auto frame-rate matching (`24p`/`25p`/`50p`/`60p`), live subtitles, audio track switching, and TV-remote controls.
 - **Cast photos:** Send a photo from an iPhone or iPad to show it full screen on the TV.
+- **Chromecast (experimental):** Cast V2 media receiver for media links from permissive senders such as VLC or pychromecast. It uses the first free port from 8009 to 8020.
+- **Miracast receiver screen:** Wi-Fi Display sink on TVs that support Wi-Fi Direct and Miracast.
 - **Speaker mode:** Use the receiver as an audio-only AirPlay speaker, like a HomePod-style endpoint.
 - **Fit your TV:** D-pad navigation, live display/HDR/network status bar, Stats HUD, OLED pixel shift, picture-in-picture, and light/dark themes.
 - **Stay available:** Optional PIN, boot start, mDNS discovery recovery on network changes, background operation, and automatic port fallback when another app already holds AirPlay port 7000.
+
+### Version 3.1.0 highlights
+
+- Added an experimental Cast V2 media receiver under **Settings → Casting**. VLC and pychromecast can load media links; stock YouTube, Google Home, and Chromecast screen mirroring are not supported.
+- Added a Miracast receiver screen under **Settings → Casting**. It works only on TVs with Wi-Fi Direct and Wi-Fi Display.
+- Added a **Casting** section in Settings, with a switch for the Chromecast receiver and a button for the Miracast screen.
+- Fixed upstream issues: malformed `/scrub` and `/rate` requests, oversized mirror and NAL payloads, pairing/auth input bounds, HLS playlist and language crashes, BLE discovery evicting the active session, HLS master query handling, DACP ID padding and mDNS fallback, and HLS retry for extension-less playlist URLs. See [docs/UPSTREAM-ISSUES.md](docs/UPSTREAM-ISSUES.md).
 
 ### Version 3.0.1 highlights
 
@@ -56,13 +65,13 @@ Licensed under [GPLv3](LICENSE).
 
 ## Install
 
-**[Download the latest signed release APK](https://github.com/softwarecrackonly-bot/mirrortv/releases/latest)** (`MirrorTV-3.0.1-release.apk`, about 25 MB), then:
+**[Download the latest signed release APK](https://github.com/softwarecrackonly-bot/mirrortv/releases/latest)** (about 26 MB), then:
 
 1. Install it on your Android TV or Google TV device. You can copy the APK to the TV and open it, or use ADB:
 
    ```bash
    adb connect <TV-IP>:5555   # optional, only if ADB is enabled on the TV
-   adb install -r MirrorTV-3.0.1-release.apk
+   adb install -r MirrorTV-*-release.apk   # use the downloaded APK file name
    ```
 
 2. Open **MirrorTV**. Allow **Display over other apps** if you want incoming casts to open automatically.
@@ -81,12 +90,14 @@ Updates signed with the same release key keep app data. If another receiver app 
 
 - DRM-protected video, including protected Apple TV content, is not supported.
 - AirPlay 2 multi-room audio is not supported.
+- Chromecast receiving is experimental and limited to media URL casting from permissive senders. Stock Cast senders reject the self-signed receiver certificate. Cast screen mirroring and DRM are not supported.
+- Miracast requires TV firmware that supports Wi-Fi Direct and Wi-Fi Display. Google TV Streamer does not, so the Miracast screen shows an unsupported message there.
 - Network and sender compatibility can vary.
 - UxPlay includes a reverse-engineered FairPlay compatibility component whose upstream project describes its legal status as unclear. Review the laws that apply where you use or distribute it.
 
 ## Privacy
 
-MirrorTV has no ads, accounts, analytics, telemetry, subscriptions, or paid features. Network traffic is used only for local AirPlay discovery, control, and media.
+MirrorTV has no ads, accounts, analytics, telemetry, subscriptions, or paid features. Network traffic is used only for local AirPlay, Cast, and Miracast discovery, control, and media.
 
 ## Build and contribute
 
@@ -117,6 +128,9 @@ This project is a modified fork of [ebreen/shield-airplay](https://github.com/eb
 | [openssl-cmake](https://github.com/viaduck/openssl-cmake) | OpenSSL build scripts | MIT |
 | [Oboe](https://github.com/google/oboe) | Low-latency Android audio output | Apache-2.0 |
 | [Next Player](https://github.com/anilbeesetti/nextplayer) | UI and player design reference | GPL-3.0 |
+| [MiracastReceiver](https://github.com/weekdayjast/MiracastReceiver) | Experimental Cast V2 media receiver reference | MIT |
+| [openchromecast](https://github.com/yukarikaname/openchromecast) | Cast V2 protocol reference | MIT |
+| [wireless-display-receiver](https://github.com/p3perLTU/wireless-display-receiver) | Miracast (Wi-Fi Display) receiver reference | MIT |
 | AndroidX, Media3, Compose, Hilt, Kotlin | Android app libraries | Apache-2.0 |
 
 Not affiliated with Apple Inc. Product names and trademarks belong to their respective owners.
@@ -127,4 +141,6 @@ Not affiliated with Apple Inc. Product names and trademarks belong to their resp
 - [ebreen](https://github.com/ebreen) for [shield-airplay](https://github.com/ebreen/shield-airplay), the Android TV base.
 - [FDH2](https://github.com/FDH2) and the UxPlay contributors for the AirPlay server and protocol work.
 - [null-dev](https://github.com/null-dev), [cosminmocan](https://github.com/cosminmocan), [BasedLFO](https://github.com/BasedLFO), [TheSkyentist](https://github.com/TheSkyentist), [c0mrrr](https://github.com/c0mrrr), and [scavin](https://github.com/scavin) for their contributions to the upstream projects.
+- [weekdayjast](https://github.com/weekdayjast) and [yukarikaname](https://github.com/yukarikaname) for the Cast V2 receiver reference and openchromecast work.
+- [p3perLTU](https://github.com/p3perLTU) for the Miracast (Wi-Fi Display) receiver reference.
 - The FFmpeg, libplist, OpenSSL, Oboe, and Next Player projects for the tools and design work they share.

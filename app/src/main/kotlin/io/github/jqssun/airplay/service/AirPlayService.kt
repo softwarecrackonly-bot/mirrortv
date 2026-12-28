@@ -57,6 +57,7 @@ import io.github.jqssun.airplay.renderer.AudioRenderer
 import io.github.jqssun.airplay.renderer.CallbackGate
 import io.github.jqssun.airplay.renderer.FrameRateMatchMode
 import io.github.jqssun.airplay.renderer.MediaTrackOption
+import io.github.jqssun.airplay.cast.CastReceiverController
 import io.github.jqssun.airplay.renderer.ResolutionPolicy
 import io.github.jqssun.airplay.renderer.SeekStepPolicy
 import io.github.jqssun.airplay.renderer.SharpnessMode
@@ -90,6 +91,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private var nativeHandle = 0L
     private val _serverCallbacks = CallbackGate()
     private var nsdManager: NsdServiceManager? = null
+    private var castController: CastReceiverController? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var foregroundStarted = false
     private var lastOrientation = Configuration.ORIENTATION_UNDEFINED
@@ -551,6 +553,22 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         }
         promoteToForeground()
         log("Server started on port $port")
+        syncCastReceiver()
+    }
+
+    /** Start, stop, or rename the experimental Cast V2 media receiver to match server settings. */
+    fun syncCastReceiver() {
+        val shouldRun = _serverState.value == ServerState.RUNNING &&
+            prefs.getBoolean(Prefs.CAST_RECEIVER_ENABLED, Prefs.DEF_CAST_RECEIVER_ENABLED)
+        if (shouldRun) {
+            val name = prefs.getString(Prefs.SERVER_NAME, Prefs.DEF_SERVER_NAME) ?: Prefs.DEF_SERVER_NAME
+            val controller = castController ?: CastReceiverController(this, name).also { castController = it }
+            controller.updateName(name)
+            controller.start()
+        } else {
+            castController?.stop()
+            castController = null
+        }
     }
 
     private fun _seekStepMs(): Long =
@@ -689,6 +707,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         wakeLock?.release()
         wakeLock = null
         _serverState.value = ServerState.ERROR
+        syncCastReceiver()
         if (foregroundStarted) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             foregroundStarted = false
@@ -698,6 +717,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     fun stopServer() {
         // Invalidate queued native work before joining/destroying the native server.
         _serverState.value = ServerState.STOPPED
+        syncCastReceiver()
         _serverCallbacks.invalidate()
         _unregisterNetworkCallback()
         _decideVideoSession(Reason.SERVER_STOP)

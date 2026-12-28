@@ -11,6 +11,8 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
 - Original base upstream: `jqssun/android-airplay-server` at `c8defdd` (Shield AirPlay 2.0 provenance)
 - Release pin: use `git rev-parse HEAD` to pin a MirrorTV release commit.
 - UxPlay: `462153392f2e30937424922039ff9f0cda5e7b1a` plus the tracked patch stack
+- Cast V2 receiver: adapted from `weekdayjast/MiracastReceiver` (MIT, references `yukarikaname/openchromecast`); notice in `app/src/main/kotlin/io/github/jqssun/airplay/cast/LICENSE-weekdayjast.txt`
+- Miracast receiver: adapted from `p3perLTU/wireless-display-receiver` (MIT); notice in `app/src/main/java/io/github/jqssun/airplay/miracast/LICENSE-p3perLTU.txt`
 - FFmpeg: `38b88335f99e76ed89ff3c93f877fdefce736c13` (`n8.1.2`)
 - libplist: `f41b1ea67045e0c09339974d83e389972d84f166`
 - openssl-cmake: `4edd36a8dab5f85a8f92650b5bdf6e0cab13aab8`
@@ -21,6 +23,7 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
 
 - Unique application ID: `dev.airplaytv.receiver`
 - App and default receiver name: `MirrorTV`
+- Version 3.1.0: experimental Cast V2 media receiver (first free port from 8009 to 8020), Miracast (Wi-Fi Display) receiver screen, a Casting settings section, and upstream audit fixes (UxPlay patches 0010–0015 plus Kotlin DACP/HLS fixes; see `docs/UPSTREAM-ISSUES.md`)
 - Version 3.0.1: fixed screen-mirroring audio delay and clicks after silent pauses. UxPlay keeps silent RTP frames in sequence, and the audio engine fills matching silence on the timeline in packet order
 - Version 3.0.0: photo casting, Speaker mode, fixed AirPlay ports with automatic fallback, and more stable audio buffering defaults (larger adaptive cushion, 99th-percentile target, wider trim ceiling, larger low-latency output buffer)
 - ARM64, ARMv7, and x86_64 native libraries (x86_64 for emulator use)
@@ -41,6 +44,8 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
 ## Features
 
 - iPhone, iPad, and Mac screen mirroring
+- Experimental Chromecast media receiver for permissive Cast senders such as VLC and pychromecast
+- Miracast (Wi-Fi Display) receiver screen on TVs with Wi-Fi Direct and Wi-Fi Display
 - Photo casting to the TV
 - Speaker mode (audio-only AirPlay receiver)
 - H.264 and H.265/HEVC hardware decoding
@@ -58,6 +63,8 @@ It contains no subscriptions, advertisements, analytics, or in-app purchases.
   Tailscale does not carry multicast DNS by default. It is useful for ADB installation, not automatic AirPlay discovery.
 - DRM video, including protected Apple TV content, is not supported.
 - AirPlay 2 multi-room audio is not implemented.
+- Chromecast receiving is experimental and supports media URL casting from permissive senders only. Stock YouTube and Google Home reject the self-signed Cast certificate. Cast screen mirroring and DRM are not supported.
+- Miracast requires TV firmware with Wi-Fi Direct and Wi-Fi Display. Google TV Streamer does not provide these, so the Miracast screen shows an unsupported message there.
 - UxPlay uses a reverse-engineered FairPlay compatibility component. Its upstream project describes the legal status as unclear.
 
 ## Reproducible builder

@@ -34,8 +34,8 @@ android {
         applicationId = "dev.airplaytv.receiver"
         minSdk = 24
         targetSdk = 36
-        versionCode = 301
-        versionName = "3.0.1"
+        versionCode = 310
+        versionName = "3.1.0"
 
         externalNativeBuild {
             cmake {
@@ -78,6 +78,13 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+
+    packaging {
+        resources {
+            // bcprov and jspecify both ship this Java 9 OSGi manifest
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        }
     }
 
     compileOptions {
@@ -135,6 +142,8 @@ dependencies {
     implementation(libs.media3.transformer)
     implementation(libs.kotlinx.coroutines)
     implementation(libs.oboe)
+    implementation(libs.gson)
+    implementation(libs.bouncycastle.bcprov)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

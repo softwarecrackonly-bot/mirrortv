@@ -34,6 +34,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
+import io.github.jqssun.airplay.miracast.MiracastActivity
 import io.github.jqssun.airplay.renderer.FrameRateMatchMode
 import io.github.jqssun.airplay.renderer.SeekStepPolicy
 import io.github.jqssun.airplay.renderer.SharpnessMode
@@ -45,6 +46,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsScreen(viewModel: MainViewModel) {
     val serverName by viewModel.serverName.collectAsState()
+    val castReceiverEnabled by viewModel.castReceiverEnabled.collectAsState()
     val deviceType by viewModel.deviceType.collectAsState()
     val h265Enabled by viewModel.h265Enabled.collectAsState()
     val enforceSdr by viewModel.enforceSdr.collectAsState()
@@ -91,6 +93,17 @@ fun SettingsScreen(viewModel: MainViewModel) {
     val oledPixelShift by viewModel.oledPixelShift.collectAsState()
     val displayCaps by viewModel.displayCapabilities.collectAsState()
     val codecSummary by viewModel.codecSummary.collectAsState()
+
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var hasOverlayPermission by remember { mutableStateOf(canAutoLaunch(context)) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) hasOverlayPermission = canAutoLaunch(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -336,16 +349,6 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     onCheckedChange = { viewModel.setAllowNewConn(it) }
                 )
 
-                val ctx = LocalContext.current
-                val lifecycleOwner = LocalLifecycleOwner.current
-                var hasOverlayPermission by remember { mutableStateOf(canAutoLaunch(ctx)) }
-                DisposableEffect(lifecycleOwner) {
-                    val observer = LifecycleEventObserver { _, event ->
-                        if (event == Lifecycle.Event.ON_RESUME) hasOverlayPermission = canAutoLaunch(ctx)
-                    }
-                    lifecycleOwner.lifecycle.addObserver(observer)
-                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-                }
                 val needsOverlayPermission = launchOnConnect && !hasOverlayPermission
                 SettingsRow(
                     modifier = Modifier
@@ -355,7 +358,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             role = Role.Switch,
                             onValueChange = {
                                 viewModel.setLaunchOnConnect(it)
-                                if (it && !canAutoLaunch(ctx)) ctx.startActivity(_overlayIntent(ctx))
+                                if (it && !canAutoLaunch(context)) context.startActivity(_overlayIntent(context))
                             }
                         ),
                     headlineContent = { Text(stringResource(R.string.setting_launch_on_connect)) },
@@ -367,6 +370,45 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     },
                     trailingContent = {
                         Switch(checked = launchOnConnect, onCheckedChange = null)
+                    }
+                )
+            }
+
+            SettingsGroup(stringResource(R.string.section_casting)) {
+                val needsCastOverlay = castReceiverEnabled && !hasOverlayPermission
+                SettingsRow(
+                    modifier = Modifier
+                        .dpadFocus()
+                        .toggleable(
+                            value = castReceiverEnabled,
+                            role = Role.Switch,
+                            onValueChange = {
+                                viewModel.setCastReceiverEnabled(it)
+                                if (it && !canAutoLaunch(context)) context.startActivity(_overlayIntent(context))
+                            }
+                        ),
+                    headlineContent = { Text(stringResource(R.string.setting_cast_receiver)) },
+                    supportingContent = {
+                        Text(stringResource(
+                            if (needsCastOverlay) R.string.setting_cast_receiver_no_permission
+                            else R.string.setting_cast_receiver_desc
+                        ))
+                    },
+                    trailingContent = {
+                        Switch(checked = castReceiverEnabled, onCheckedChange = null)
+                    }
+                )
+
+                SettingsRow(
+                    headlineContent = { Text(stringResource(R.string.setting_miracast)) },
+                    supportingContent = { Text(stringResource(R.string.setting_miracast_desc)) },
+                    trailingContent = {
+                        FilledTonalButton(
+                            onClick = { context.startActivity(Intent(context, MiracastActivity::class.java)) },
+                            modifier = Modifier.dpadFocus()
+                        ) {
+                            Text(stringResource(R.string.btn_open_receiver))
+                        }
                     }
                 )
             }

@@ -8,6 +8,7 @@ object Prefs {
     const val AUTO = "auto"; const val ON = "on"; const val OFF = "off"
 
     const val SERVER_NAME = "server_name"; const val DEF_SERVER_NAME = "MirrorTV"
+    const val CAST_RECEIVER_ENABLED = "cast_receiver_enabled"; const val DEF_CAST_RECEIVER_ENABLED = true
     const val FALLBACK_MAC_ADDRESS = "fallback_mac_address"
     const val SERVER_PORT = "server_port"; const val DEF_SERVER_PORT = 7000
     const val AUTO_START = "auto_start"; const val DEF_AUTO_START = true
