@@ -1,3 +1,14 @@
+<p align="center">
+  <img src="docs/banner.png" alt="MirrorTV - free, open-source AirPlay receiver for Android TV and Google TV" width="100%"/>
+</p>
+
+<p align="center">
+  <a href="https://github.com/softwarecrackonly-bot/mirrortv/releases/latest"><img src="https://img.shields.io/github/v/release/softwarecrackonly-bot/mirrortv?style=flat-square" alt="Latest release"/></a>
+  <img src="https://img.shields.io/github/license/softwarecrackonly-bot/mirrortv?style=flat-square" alt="GPLv3 license"/>
+  <img src="https://img.shields.io/badge/Android%20TV%20%7C%20Google%20TV-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android TV and Google TV"/>
+  <img src="https://img.shields.io/badge/ads-none-brightgreen?style=flat-square" alt="No ads"/>
+</p>
+
 # MirrorTV
 
 A free, open-source AirPlay receiver for **Android TV and Google TV**. No ads, subscriptions, analytics, or paid feature gates.
@@ -51,6 +62,7 @@ cd mirrortv
 
 - **[Build guide](BUILD.md):** pinned toolchain, signing, and release commands.
 - **[Development guide](AGENTS.md):** architecture, privacy rules, lifecycle behaviour, and device acceptance.
+- **[Code of Conduct](CODE_OF_CONDUCT.md):** rules for respectful participation and how to report problems.
 - **CI:** `.github/workflows/ci.yml` runs unit tests, lint, and a debug APK build on pushes and pull requests.
 
 Keep APKs, build caches, signing keys, `local.properties`, device captures, and private logs out of Git. Distributable binaries belong in Releases.
